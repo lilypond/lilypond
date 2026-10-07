@@ -3373,27 +3373,33 @@ by removing @code{Stem_engraver}:
 @}
 @end example
 
-@b{Timing.} For unmetered chant, there are several alternatives.
+@b{Timing}. @code{VaticanaScore} has no default meter.  This
+behavior can be extended to other scores with @code{timeSignature
+= ##f} in the context definition.
 
-The Time_signature_engraver can be removed from the Staff context
-without any negative side effects.  The alternative, to make it
-transparent, will leave an empty space in the score, since the
-invisible signature will still take up space.
+The predefined staff contexts for Gregorian chant,
+@code{VaticanaStaff} and @code{GregorianTranscriptionStaff}, have
+the following specializations.
 
-In many cases, @code{\set Score.timing = ##f} will give good
-results.  An alternative is to use @code{\cadenzaOn} and
-@code{\cadenzaOff}.
+@itemize
+@item
+They do not create time signatures, even when a meter is put into
+effect with @code{\time}.  You can extend this behavior to other
+staves with @code{\remove Time_signature_engraver}.
 
-The predefined staff contexts for ancient music do not create
-measure bar lines.  You can extend this behavior to all other
-contexts with @code{\set Score@/.measureBarType = #'()} or to
-particular staves with @code{\set Staff@/.measureBarType = #'()}.
+@item
+They do not create measure bar lines, even when a meter is put
+into effect with @code{\time}.  You can extend this behavior to
+all other contexts with @code{\set Score@/.measureBarType = #'()}
+or to particular staves with @code{\set Staff@/.measureBarType =
+#'()}.
 
-The predefined staff contexts for ancient music allow line breaks
-without bar lines.  You can extend this behavior to all other
-contexts with @code{\set Score@/.forbidBreakBetweenBarLines = ##f}
-or to particular staves with @code{\set
-Staff@/.forbidBreakBetweenBarLines = ##f}.
+@item
+They allow line breaks without bar lines.  You can extend this
+behavior to all other contexts with @code{\set
+Score@/.forbidBreakBetweenBarLines = ##f} or to particular staves
+with @code{\set Staff@/.forbidBreakBetweenBarLines = ##f}.
+@end itemize
 
 A common type of transcription is recitativic chant where the
 repeated notes are indicated with a single breve.  The text to

@@ -349,7 +349,7 @@
   \accepts VaticanaStaff
   \defaultchild VaticanaStaff
 
-  timing = ##f
+  timeSignature = ##f
 }
 
 \context {

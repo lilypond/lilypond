@@ -1320,14 +1320,14 @@ etc., properly."
   \name VaticanaScore
   \alias Score
   \description "Top-level context replacing @code{Score} for Gregorian chant
-notated in Vaticana style.  Compared to @code{Score}, it changes the staff
-line color to red, uses packed spacing, and removes bar numbers."
+notated in Vaticana style.  Compared to @code{Score}, it has no default meter,
+changes the staff line color to red, and uses packed spacing."
   \accepts VaticanaStaff
   \defaultchild VaticanaStaff
 
   \remove Bar_number_engraver
 
-  timing = ##f
+  timeSignature = ##f
 
   \override SpacingSpanner.packed-spacing = ##t
   \override StaffSymbol.color = #red

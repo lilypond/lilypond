@@ -528,6 +528,10 @@ chosen independently.
 @itemize
 
 @item
+The default timing mode inside @code{VaticanaScore} has been
+changed from @code{\cadenzaOn} to @code{\senzaMisura}.
+
+@item
 The new property @code{SystemStartBar@/.collapse-@/first-@/height}
 supports printing a systemic bar line at the beginning of the
 score without printing one after each line break.

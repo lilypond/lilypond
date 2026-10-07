@@ -7,6 +7,17 @@ expected warnings.  The visual output is not important."
 
 #(ly:set-option 'warning-as-error #t)
 
+\layout {
+  \context {
+    \VaticanaScore
+    %% These modifications keep this test passing because it was created at a
+    %% time when VaticanaScore actually had these properties.  Should it be
+    %% updated to check other conditions?
+    \time 4/4
+    timing = ##f
+  }
+}
+
 {
   %% Warning about Score.timing after failing to access Global is less than
   %% ideal, but users are unlikely to try using Global.
