@@ -1,4 +1,4 @@
-\version "2.23.6"
+\version "2.27.3"
 
 \header {
   texidoc = "Test Persian key signatures."
@@ -29,7 +29,7 @@ showKey =
 
 
 {
-  \cadenzaOn
+  \senzaMisura
 
   \showKey "shur" d c \Shur "|"
   \showKey "shurk" d d \Shurk "|"

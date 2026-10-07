@@ -1,4 +1,4 @@
-\version "2.19.22"
+\version "2.27.3"
 \header {
 texidoc = "Breve, whole and half rests moving outside the staff should get
 ledger lines."
@@ -12,7 +12,7 @@ rPos =
   #{ \override Rest.staff-position = #y #})
 
 {
-  \set Score.timing = ##f
+  \senzaMisura
   \rPos #2
   r\breve \rPos #4
   r \rPos #5
@@ -38,4 +38,3 @@ rPos =
   r
 
 }
-

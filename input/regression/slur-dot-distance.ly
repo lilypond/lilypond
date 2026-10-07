@@ -1,4 +1,4 @@
-\version "2.23.14"
+\version "2.27.3"
 
 \header {
   texidoc = "Slurs on dotted notes should have a similar distance to
@@ -7,14 +7,14 @@ to a collision."
 }
 
 \relative c''' {
-  \cadenzaOn
+  \senzaMisura
   g4( f) g( a)
   g8( c8)
   c8( g8)
 }
 
 \relative c''' {
-  \cadenzaOn
+  \senzaMisura
   g4.( f) g( a)
   g8( c8.)
   c8.( g8)

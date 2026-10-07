@@ -1,4 +1,4 @@
-\version "2.19.37"
+\version "2.27.3"
 
 \header
 {
@@ -12,7 +12,7 @@ mus = { \m \bar "||" \transpose c cis \m \bar "|." }
 
 \score {
   <<
-    \new Staff { \clef bass \cadenzaOn  \mus }
+    \new Staff { \clef bass \senzaMisura  \mus }
     %% FretBoards with `additionalBassStrings' return weird output
     %% A warning is thrown if uncommented
     %\new FretBoards \mus

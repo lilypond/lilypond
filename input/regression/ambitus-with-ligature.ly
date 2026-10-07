@@ -1,4 +1,4 @@
-\version "2.16.0"
+\version "2.27.3"
 
 \header {
   texidoc = "
@@ -12,6 +12,6 @@ and a @code{Mensural_ligature_engraver} without segfaulting.
   \consists "Mensural_ligature_engraver"
   \remove "Ligature_bracket_engraver"
 } {
-  \cadenzaOn
+  \senzaMisura
   \[ c'\longa c''\longa \]
 }
