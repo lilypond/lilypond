@@ -6,9 +6,9 @@
 %%
 %% This file is in the public domain.
 %%
-%% Note: this file needs at least LilyPond version 2.25.5.
+%% Note: this file needs at least LilyPond version 2.27.3.
 
-\version "2.25.5"
+\version "2.27.3"
 
 \header {
   categories = "Ancient notation, Template, Vocal music"
@@ -25,7 +25,7 @@ length.
 
 
 chant = \relative c' {
-  \set Score.timing = ##f
+  \senzaMisura
   f4 a2 \divisioMinima
   g4 b a2 f2 \divisioMaior
   g4( f) f( g f) a2 \finalis \break
