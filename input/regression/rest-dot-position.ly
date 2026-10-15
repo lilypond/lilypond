@@ -24,7 +24,7 @@ vIV = \new Voice { \voiceFour  \mus }
 
 {
   \set Score.timing = ##f
-  \set Score.initialTimeSignatureVisibility = ##(#f #f #f)
+  \omit Timing.TimeSignature
   \mus
   \bar "" \break
   << \vI \vII >>
