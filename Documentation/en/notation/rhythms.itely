@@ -1565,6 +1565,20 @@ command.
 }
 @end lilypond
 
+@funindex beamSenzaMisura
+
+The automatic beamer connects notes by default in free time.  To
+prevent this without disabling automatic beaming in general, set
+@code{beamSenzaMisura} to @code{#f}.
+
+@lilypond[verbatim,quote]
+\fixed c' {
+  \set beamSenzaMisura = ##f
+  \senzaMisura
+  f8 e f d e c d d4
+}
+@end lilypond
+
 
 @subsubheading Metric properties
 

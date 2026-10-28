@@ -53,19 +53,22 @@
          ;; optionally excepting the half-measure point in 3/N time signatures
          ;; to avoid the appearance of 6/N beat structure.
          (define (start?)
-           (or (get 'beamHalfMeasure #t)
-               (let ((tsig (get 'timeSignature '(4 . 4))))
-                 (or ;; the time signature is 3/N
-                  (not (number-pair? tsig))
-                  (not (= 3 (car tsig)))
-                  ;; the beamed note is 1/6 of a measure in the time signature
-                  ;; (regardless of the current value of measureLength)
-                  (not (= (denominator type) (* 2 (cdr tsig))))
-                  ;; the measure position is the halfway point
-                  ;; (again, regarding the time signature only)
-                  (let* ((mlen (calc-measure-length tsig))
-                         (pos (euclidean-remainder non-grace mlen)))
-                    (or (not (= (+ pos pos) mlen))))))))
+           (let ((tsig (get 'timeSignature '(4 . 4))))
+             (if (not tsig)
+                 (get 'beamSenzaMisura #f)
+                 (or (get 'beamHalfMeasure #t)
+                     (or ;; the time signature is 3/N
+                      (not (number-pair? tsig))
+                      (not (= 3 (car tsig)))
+                      ;; the beamed note is 1/6 of a measure in the time
+                      ;; signature (regardless of the current value of
+                      ;; measureLength)
+                      (not (= (denominator type) (* 2 (cdr tsig))))
+                      ;; the measure position is the halfway point
+                      ;; (again, regarding the time signature only)
+                      (let* ((mlen (calc-measure-length tsig))
+                             (pos (euclidean-remainder non-grace mlen)))
+                        (or (not (= (+ pos pos) mlen)))))))))
 
          ;; End rules -- #t if beam is required to end
          (define (end?)

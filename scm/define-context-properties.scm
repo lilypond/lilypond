@@ -124,9 +124,11 @@ printed.  @code{(#t . #f)} does not make sense.
 arguments, @var{context}, @var{dir} [start/@/stop (-1 or 1)], and
 @var{test} [shortest note in the beam].  A non-@code{#f} return value
 starts or stops the auto beam.")
-     (autoBeaming ,boolean? "If set to @code{#t} then beams are generated
-automatically.  If set to @code{#f}, auto-beaming is switched off as soon as the
-current beam (if any) is finished according to the auto-beaming rules.")
+     (autoBeaming ,boolean? "To enable automatic beaming, set this to
+@code{#t}.  To enable automatic beaming when @code{timeSignature} is @code{#f},
+@emph{additionally} set @code{beamSenzaMisura} to @code{#t}.  Once disabled,
+beaming ends as soon as the current beam (if any) is finished according to the
+auto-beaming rules.")
      (autoCautionaries ,list? "List similar to @code{autoAccidentals},
 but it controls cautionary accidentals rather than normal ones.  Both
 lists are tried, and the one giving the most accidentals wins.  In
@@ -185,6 +187,9 @@ subdivision. Ranges from@tie{}@w{0} to infinity (@tie{}@code{0}=no subdivision,
 interval to subdivide beams, ignoring beamlets whose subdivision depth is too
 shallow. Ranges from@tie{}@w{0} to infinity (@tie{}@code{0}=no limit,
 @code{+inf.0}=no subdivision).")
+     (beamSenzaMisura ,boolean? "When @code{timeSignature} is @code{#f}, both
+@code{autoBeaming} and this property must be @code{#t} to enable automatic
+beaming.")
      (beatBase ,positive-musical-length-as-number? "The musical length
 corresponding to one unit of @code{beatStructure}.")
      (beatExtraVelocity ,integer? "Extra MIDI velocity added by the

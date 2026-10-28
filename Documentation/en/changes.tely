@@ -162,6 +162,19 @@ None so far.
 @itemize
 
 @item
+Setting the new context property @code{beamSenzaMisura} to
+@code{#f} prevents automatic beaming in free time without
+disabling it in general.
+
+@lilypond[verbatim,quote]
+\fixed c' {
+  \set beamSenzaMisura = ##f
+  \senzaMisura
+  f8 e f d e c d d4
+}
+@end lilypond
+
+@item
 @code{strictBeatBeaming} has a new default value, @code{on-beat}.
 Like @code{#t}, it creates fractional beams to avoid beaming
 across beats, but unlike @code{#t}, it does not create fractional
