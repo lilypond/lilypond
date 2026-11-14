@@ -5,10 +5,10 @@ music.
 "
 }
 
+% morgenlied.ly, R.H., penultimate measure
 morgenliedBeam = \relative \new Voice {
-  \time 3/8
-  % morgenlied
-  c''16 b c e g <e b'> |
+  \time 6/8
+  c''16 b c e g <e b'> \bar "!"
   \stemUp
   c16 b c e g <e b'> |
 }
