@@ -10,9 +10,9 @@
   \relative <<
     {
       \stemDown
-      f''16( d b \change Staff = down \stemUp
-      \clef treble g ~ < g e>8)
-      
+      f''16[( d b \change Staff = down \stemUp
+      \clef treble g ~ < g e>8])
+
       e[ \change Staff = up
 	 \stemDown
 	 e e]
@@ -22,10 +22,9 @@
 	\change Staff = up
 	\stemDown
 	e8.]
-      
+
     } \\
   >>
   \new Staff = "down" {
     \time 3/8 \clef bass s4.*3 }
 >>
-
