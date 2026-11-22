@@ -589,13 +589,17 @@ Beaming_options::get_strictness (Context const *context)
 
 // N.B. Defaulted and derived values should be kept in sync with auto-beam.scm
 // where beam-end exceptions are handled.
-Beaming_options::Beaming_options (Context const *c)
-  : subdivide_beams_ (from_scm<bool> (get_property (c, "subdivideBeams"))),
+Beaming_options::Beaming_options (Context const *c, Direction grow_dir)
+  : // Do not subdivide feathered beams.
+    subdivide_beams_ ((grow_dir == CENTER)
+                      && from_scm<bool> (get_property (c, "subdivideBeams"))),
     strictness_ (get_strictness (c)),
     respect_incomplete_beams_ (
       from_scm<bool> (get_property (c, "respectIncompleteBeams"))),
     beat_structure_ ([&] {
-      SCM bs = get_property (c, "beatStructure");
+      // Ignore beat structure within a feathered beam.
+      SCM bs
+        = (grow_dir == CENTER) ? get_property (c, "beatStructure") : SCM_EOL;
       return !scm_is_null (bs) ? bs : ly_list (to_scm (infinity_f));
     }()),
     beat_base_ (from_scm (get_property (c, "beatBase"), Rational (1, 4))),

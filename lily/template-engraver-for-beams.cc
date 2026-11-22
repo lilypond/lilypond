@@ -38,12 +38,12 @@ Template_engraver_for_beams::derived_mark () const
 }
 
 void
-Template_engraver_for_beams::begin_beam ()
+Template_engraver_for_beams::begin_beam (Direction grow_dir)
 {
   auto beam_start_position
     = from_scm (get_property (this, "measurePosition"), Moment (0));
 
-  beaming_options_ = Beaming_options (context ());
+  beaming_options_ = Beaming_options (context (), grow_dir);
   if (beam_start_position.grace_part_)
     beam_start_position.main_part_ = beam_start_position.grace_part_;
   beam_pattern_ = std::make_unique<Beaming_pattern> (

@@ -21,6 +21,7 @@
 #define TEMPLATE_ENGRAVER_FOR_BEAMS_HH
 
 #include "beaming-pattern.hh"
+#include "direction.hh"
 #include "engraver.hh"
 #include "moment.hh"
 #include "spanner.hh"
@@ -46,7 +47,7 @@ protected:
 
   void typeset_beam ();
 
-  void begin_beam ();
+  void begin_beam (Direction grow_dir);
   void add_stem (Item *, Duration const &);
 };
 

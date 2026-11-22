@@ -131,8 +131,7 @@ Beam_engraver::process_music ()
       set_melisma (true);
       prev_start_ev_ = start_ev_;
       beam_ = make_spanner ("Beam", start_ev_->self_scm ());
-
-      begin_beam ();
+      begin_beam (from_scm (get_property (beam_, "grow-direction"), CENTER));
     }
 
   typeset_beam ();

@@ -253,7 +253,8 @@ Auto_beam_engraver::begin_beam ()
 
   beam_start_context_ = context ()->get_parent ();
   beam_start_moment_ = now_mom ();
-  Template_engraver_for_beams::begin_beam ();
+  constexpr auto grow_dir = CENTER; // feathered beams unsupported by design
+  Template_engraver_for_beams::begin_beam (grow_dir);
   beam_settings_
     = Grob_property_info (context (), ly_symbol2scm ("Beam")).updated ();
 }

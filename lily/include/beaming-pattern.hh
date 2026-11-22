@@ -64,7 +64,7 @@ public:
   Beaming_options () = default;
 
   // Initialize with the current values from the given context.
-  explicit Beaming_options (Context const *);
+  Beaming_options (Context const *, Direction grow_dir);
 
   Beaming_options (const Beaming_options &) = default;
   Beaming_options &operator= (const Beaming_options &) = default;
