@@ -600,6 +600,13 @@ until now.
 @itemize
 
 @item
+@command{lilypond-book} now skips comments when calculating
+checksums for avoiding duplicate work, leading to faster
+compilation in projects containing numerous snippets differing
+only in comments.  This optimisation can be disabled using the
+@code{--full-checksum} option.
+
+@item
 Setting a context's @code{keepAlive} property to @code{#t} keeps
 it from terminating when its input ends: it will stay available
 for picking up with @code{\context @dots{} = @dots{}} until the

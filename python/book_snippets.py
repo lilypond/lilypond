@@ -393,6 +393,66 @@ def unescape_xml(s):
                   re.sub('&lt;', '<',
                          re.sub('&amp;', '&', s)))
 
+# LilyPond level: strings and Scheme data are copied verbatim, %-comments
+# are dropped.  Everything is a regex match, so runs of ordinary text are
+# consumed in one step.
+_LILY_TOKEN = re.compile(r'''
+    (?P<str>   " (?: [^"\\] | \\. )* "? ) # string (possibly unterminated)
+  | (?P<block> %\{ .*? (?: %\} | \Z )   ) # %{ ... %}
+  | (?P<line>  % [^\n]*                 ) # % ... end of line
+  | (?P<char>  \# \\.                   ) # character literal, e.g. #\%
+  | (?P<scm>   [\#$] [',`@]* \(         ) # Scheme list: #( $( #'( ...
+  | (?P<sym>   [\#$] [',`@]* %          ) # Scheme symbol starting with %
+  | (?P<other> [^"%\#$]+ | .            ) # anything else
+''', re.S | re.X)
+
+# Inside a Scheme list we only track what is needed to find its end.
+_SCM_TOKEN = re.compile(r'''
+    " (?: [^"\\] | \\. )* "?              # string
+  | \# \\.                                # character literal
+  | ; [^\n]*                              # line comment
+  | \# \{ .*? (?: \#\} | \Z)              # embedded #{ ... #}, kept as is
+  | [()]
+  | [^"\#;()]+
+  | .
+''', re.S | re.X)
+
+def _skip_scheme_list(s, i):
+    """i is just after an opening '('; return the index after its ')'
+    (len(s) if unbalanced)."""
+    depth = 1
+    while depth and i < len(s):
+        m = _SCM_TOKEN.match(s, i)
+        t = m.group()
+        if t == "(":
+            depth += 1
+        elif t == ")":
+            depth -= 1
+        i = m.end()
+    return i
+
+def strip_comments(s):
+    """Drop LilyPond comments; leave strings and Scheme lists untouched."""
+    out = []
+    i, n = 0, len(s)
+    while i < n:
+        m = _LILY_TOKEN.match(s, i)
+        kind = m.lastgroup
+        if kind == "scm":
+            j = _skip_scheme_list(s, m.end())
+            out.append(s[i:j])
+            i = j
+            continue
+        if kind == "block":
+            out.append(" ")             # a block comment separates tokens
+        elif kind != "line":            # line comments: keep the newline
+            out.append(m.group())
+        i = m.end()
+    return "".join(out)
+
+def normalise(s):
+    lines = [l.rstrip() for l in s.splitlines()]
+    return "\n".join(l for l in lines if l)
 
 class LilypondSnippet (Snippet):
     def __init__(self, type, match, formatter, line_number, global_options):
@@ -754,7 +814,10 @@ printing diff against existing file." % filename)
             out.write(self.full_ly())
 
     def relevant_contents(self, ly):
-        return re.sub(r'\\(version|sourcefileline|sourcefilename)[^\n]*\n', '', ly)
+        ly = re.sub(r'\\(version|sourcefileline|sourcefilename)[^\n]*\n', '', ly)
+        if not self.global_options.full_checksum:
+            ly = normalise(strip_comments(ly))
+        return ly
 
     def link_all_output_files(self, output_dir, destination):
         existing, missing = self.all_output_files(output_dir)

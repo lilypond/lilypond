@@ -155,6 +155,13 @@ def get_option_parser():
                  metavar=_("FORMAT"),
                  action='store')
 
+    p.add_option('--full-checksum',
+                 help=_("use checksums of complete snippets including "
+                        "comments when distinguishing them."),
+                 action='store_true',
+                 dest='full_checksum',
+                 default=False)
+
     p.add_option("-h", "--help",
                  action="help",
                  help=_("show this help and exit"))

@@ -1170,6 +1170,13 @@ lilypond-book --filter='convert-ly --from=2.0.0 -' my-book.tely
 @code{lilypond-book} does not accept options @option{--filter} and
 @option{--process} at the same time.
 
+@item --full-checksum
+@command{lilypond-book} by default skips over comments when
+calculating the checksum of snippets.  This optimisation for the
+sake of snippets only differing in comments (like LilyPond's
+multilingual documentation) can be switched off with the
+@option{--full-checksum} option.
+
 @item -h
 @itemx --help
 Print a short help message.
