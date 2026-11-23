@@ -600,6 +600,33 @@ until now.
 @itemize
 
 @item
+@code{\breakAlignInsert} has been changed into an override.  That
+means that all of the prefixes @code{\temporary}, @code{\once},
+and @code{\undo} now work with it.  It also means that to get the
+previous behavior of additional commands being accumulative in
+effect rather than replacing the effects of preceding
+@code{\breakAlignInsert} commands, you need to use
+@code{\temporary \breakAlignInsert}.  This can be avoided by
+combining multiple @code{breakAlignInsert} calls into a single one
+by using comma-separated lists for each of its three arguments.
+If they don't have the same length, the shorter lists will get
+padded to the length of the longest list by repeating their last
+element.
+
+So
+
+@example
+\breakAlignInsert key-cancellation before staff-bar
+\temporary \breakAlignInsert clef before key-cancellation
+@end example
+
+can be replaced with
+
+@example
+\breakAlignInsert key-cancellation,clef before staff-bar,key-cancellation
+@end example
+
+@item
 @command{lilypond-book} now skips comments when calculating
 checksums for avoiding duplicate work, leading to faster
 compilation in projects containing numerous snippets differing

@@ -5756,6 +5756,7 @@ pure_callbacks_without_range = [
 
 @rule((2, 27, 6), r"""
 (ly:stem::pure-height grob start end) -> (ly:pure-apply ly:stem::pure-height grob start end)
+\breakAlignInsert -> \temporary \breakAlignInsert
 """)
 def conv(s):
     # Pure callbacks no longer take start and end arguments.  Calls with
@@ -5770,6 +5771,43 @@ def conv(s):
     s = re.sub(r'\(\s*(' + '|'.join(re.escape(n) for n
                                    in pure_callbacks_without_range) + r')(?=[\s)])',
                pure_call, s)
+
+    # Coalesce runs of immediately adjacent \breakAlignInsert commands
+    # (old, accumulative semantics) into one comma-separated command.
+    # Only plain single-symbol arguments are merged.  A command with the
+    # optional break-visibility argument (#end-of-line-visible, a literal
+    # #(...) vector, ...) is deliberately not matched: the vector can't be
+    # comma-separated, so such a command neither starts nor continues a
+    # run.  It still gets \temporary below.
+    arg = r'([\w-]+)'
+    bai = (r'\\breakAlignInsert\s+(?!#)' + arg + r'\s+' + arg + r'\s+' + arg
+           + r'(?![\w,-])')
+    run_re = re.compile(r'(?<!\\)((?:\\(?:temporary|once)\s+)?)' + bai
+                        + r'((?:\s+(?:\\temporary\s+)?' + bai + r')+)')
+    follow_re = re.compile(bai)
+
+    def coalesce(m):
+        if 'once' in m.group(1):
+            return m.group(0)  # don't change the meaning of \once
+        triples = [m.group(2, 3, 4)] + follow_re.findall(m.group(5))
+        new, mid, ref = (list(x) for x in zip(*triples))
+        if len(set(mid)) == 1:
+            mid = mid[:1]
+        return (m.group(1) + r'\breakAlignInsert '
+                + ','.join(new) + ' ' + ','.join(mid) + ' ' + ','.join(ref))
+
+    s = run_re.sub(coalesce, s)
+
+    # If more than one command remains, make each of them \temporary so
+    # that they keep accumulating.  A single one can do without.
+    ly_re = re.compile(r'(?<!\\)((?:\\temporary\s+)?)(\\breakAlignInsert)\b')
+    scm_re = re.compile(r'(?<!\(temporary )(\(breakAlignInsert' + paren_matcher(15) + r'\))')
+    if len(ly_re.findall(s)) + len(scm_re.findall(s)) > 1:
+        # Keep an existing \temporary, don't stack another one.
+        s = ly_re.sub(lambda m: m.group(0) if m.group(1)
+                      else r'\temporary ' + m.group(2), s)
+        # The same in Scheme
+        s = scm_re.sub(r'(temporary \1)', s)
     return s
 
 # Guidelines to write rules (please keep this at the end of this file)

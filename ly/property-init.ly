@@ -59,7 +59,7 @@ context name, the settings are applied to that context (example:
 ambitusAfter =
 #(define-music-function (target) (symbol?)
   (_i "Move the ambitus after the break-align symbol @var{target}.")
-  (breakAlignInsert 'ambitus 'after target))
+  (temporary (breakAlignInsert 'ambitus 'after target)))
 
 
 %% arpeggios
@@ -226,7 +226,7 @@ endSkipNCs = \revert NoteColumn.bend-me
 breakAlignInsert =
 #(define-music-function
   (positions symbol-to-move sorting-symbol anchor-symbol)
-  ((vector? all-visible) symbol? symbol? symbol?)
+  ((vector-list-or-vector? all-visible) symbol-list-or-symbol? symbol-list-or-symbol? symbol-list-or-symbol?)
   (_i "Re-order break-align symbols.
 
 This function is for tasks like putting a clef change after the bar line,
@@ -246,54 +246,94 @@ Possible values are: @code{#all-visible} (default),
 @code{#begin-of-line-invisible}, @code{#center-invisible},
 @code{#end-of-line-invisible}, @code{#begin-of-line-visible},
 @code{#center-visible}, @code{#end-of-line-visible},
-@code{#all-invisible}.")
-  (define (modify-list lst)
-    (let*
-     ((new-lst (delq symbol-to-move lst))
-      (anchor-point (memq anchor-symbol new-lst)))
-     (cond
-      ((not anchor-point)
-       (ly:warning
-        (G_ "Could not find given break alignment symbol '~a'")
-        anchor-symbol)
-       (set! new-lst lst))
-      ((eq? sorting-symbol 'before)
-       (set-cdr! anchor-point
-                 (cons (car anchor-point)
-                       (cdr anchor-point)))
-       (set-car! anchor-point
-                 symbol-to-move))
-      ((eq? sorting-symbol 'after)
-       (set-cdr! anchor-point
-                 (cons symbol-to-move
-                       (cdr anchor-point))))
-      (else
-       (ly:warning
-        (G_ "Unknown ordering symbol '~a' (use 'before' or 'after')")
-        sorting-symbol)
-       (set! new-lst lst)))
-     new-lst))
-  (define (change-break-align-order context)
-    (and-let*
-     ((break-alignment-def
-       (ly:context-grob-definition context 'BreakAlignment))
-      (orders
-       (assoc-get 'break-align-orders break-alignment-def))
-      (new-orders
-       (map
-        (lambda (n work?)
-          (if work?
-              (modify-list (vector-ref orders n))
-              (vector-ref orders n)))
-        (iota 3) (vector->list positions))))
-     (ly:context-pushpop-property context
-                                  'BreakAlignment
-                                  'break-align-orders
-                                  (list->vector new-orders))))
-  (context-spec-music
-   (make-apply-context change-break-align-order)
-   'Score))
+@code{#all-invisible}.
 
+This is implemented as an @code{\\override} at @code{Score} level, so prefixes
+@code{\\once}, @code{\\temporary}, or @code{\\undo} may be applied, and
+@code{\\breakAlignInsert} can be used in a context definition or context
+modification at @code{Score} level.  To make a call of
+@code{\\breakAlignInsert} accumulative instead of overwriting the previous
+incantation, use @code{\\temporary \\breakAlignInsert}.
+
+A different manner of combining the effects of several
+@code{\\breakAlignInsert} calls is by forming comma-separated lists for each of
+its arguments.  For example,
+
+@example
+\\breakAlignInsert key-cancellation before staff-bar
+\\temporary \\breakAlignInsert clef before key-cancellation
+@end example
+
+can be replaced with
+
+@example
+\\breakAlignInsert key-cancellation,clef before staff-bar,key-cancellation
+@end example
+")
+  (let* ((loc (*location*))
+         (warned? #f)
+         (inputs (map (lambda (sym)
+                        (if (not (list? sym)) (list sym) sym))
+                      (list positions symbol-to-move sorting-symbol anchor-symbol)))
+         (len (apply max (map length inputs)))
+         (padded-inputs
+          (if (< len 2)
+              inputs
+              (map (lambda (sym)
+                     (let ((llen (length sym)))
+                       (if (< 0 llen len)
+                           (append sym (make-list (- len llen) (last sym)))
+                           sym)))
+                   inputs))))
+    (define (modify-list lst symbol-to-move sorting-symbol anchor-symbol)
+      (let* ((rest (delq symbol-to-move lst))
+             (anchor (memq anchor-symbol rest)))
+        (cond
+         ((not anchor)
+          (if (not warned?)
+              (begin
+                (set! warned? #t)
+                (ly:input-warning
+                 loc
+                 (G_ "Could not find given break alignment symbol '~a'")
+                 anchor-symbol)))
+          lst)
+         ((eq? sorting-symbol 'before)
+          (append (list-head rest (- (length rest) (length anchor)))
+                  (list symbol-to-move)
+                  anchor))
+         (else  ; 'after
+          (append (list-head rest (- (length rest) (length (cdr anchor))))
+                  (list symbol-to-move)
+                  (cdr anchor))))))
+
+    (define (transform-orders grob orig)
+      (list->vector
+       (apply fold (lambda (positions symbol-to-move sorting-symbol anchor-symbol alignments)
+                     (map (lambda (alignment work?)
+                            (if work?
+                                (modify-list alignment
+                                             symbol-to-move sorting-symbol anchor-symbol)
+                                alignment))
+                          alignments
+                          (vector->list positions)))
+              (vector->list orig) padded-inputs)))
+
+    (if (any (lambda (sorting-symbol)
+               (and (not (memq sorting-symbol '(before after)))
+                    (begin
+                      (ly:input-warning
+                       loc
+                       (G_ "Unknown ordering symbol '~a' (use 'before' or 'after')")
+                       sorting-symbol)
+                      #t)))
+             (third padded-inputs))
+        (make-music 'SequentialMusic 'void #t)
+        (context-spec-music
+         (make-grob-property-set
+          'BreakAlignment 'break-align-orders
+          (grob-transformer 'break-align-orders transform-orders))
+         'Score))))
 
 %% cadenzas
 

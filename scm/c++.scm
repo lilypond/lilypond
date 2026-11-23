@@ -290,6 +290,11 @@ represents concatenation."
     (((? time-signature-fraction?) (? time-signature-fraction?) ..1) #t)
     (_ #f)))
 
+(define-public (vector-list-or-vector? x)
+  (or (vector? x)
+      (and (list? x)
+           (every vector? x))))
+
 (define-public (void? x)
   (unspecified? x))
 
