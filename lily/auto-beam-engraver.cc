@@ -60,7 +60,7 @@ protected:
 
   Moment beaming_measure_position ()
   {
-    return scaled_measure_position (context (), beaming_options_.period_);
+    return scaled_measure_position (context ());
   }
 
 private:

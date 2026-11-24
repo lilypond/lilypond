@@ -172,9 +172,10 @@ Bar_engraver::is_at_submeasure_division () const
       return from_scm<bool> (get_property (this, "measureStartNow"));
     }
 
-  const auto pos = scaled_measure_position (context (), submeasure_period_);
+  const auto pos
+    = scaled_measure_position (context ()).main_part_ % submeasure_period_;
   return std::find (submeasure_positions_.begin (),
-                    submeasure_positions_.end (), pos.main_part_)
+                    submeasure_positions_.end (), pos)
          != submeasure_positions_.end ();
 }
 

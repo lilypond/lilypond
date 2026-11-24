@@ -3,7 +3,8 @@
 \header {
   texidoc = "When @code{\\setMeasureLengthFromHere} and @code{\\partial} are
 used in the same time step, the new position is set relative to the new length.
-Measures@tie{}1 and@tie{}3 should be beamed as @code{3,2,2}."
+Measures@tie{}1 and@tie{}3 should be beamed as @code{3,2,2} and have a dotted
+bar line between the groups of@tie{}2."
 }
 
 #(ly:set-option 'warning-as-error #t)
@@ -13,7 +14,8 @@ Measures@tie{}1 and@tie{}3 should be beamed as @code{3,2,2}."
     \Score
     barNumberVisibility = #(every-nth-bar-number-visible 1)
     \override BarNumber.break-visibility = #all-visible
-    \overrideTimeSignatureSettings 6/8 1/8 3,1,1,1,2,2 #'()
+    \overrideTimeSignatureSettings 6/8 1/8 #'((3 1 1 1 2) (2)) #'()
+    \submeasureBarsOn
   }
 }
 
