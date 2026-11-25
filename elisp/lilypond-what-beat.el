@@ -1,4 +1,4 @@
-;;;; lilypond-what-beat.el --- Emacs support for checking beats and bar checks.
+;;;; lilypond-what-beat.el --- Emacs support for checking beats and bar checks.  -*- lexical-binding: t -*-
 ;;;;
 ;;;; This file is part of LilyPond, the GNU music typesetter.
 ;;;;
@@ -60,12 +60,12 @@
 ;
 
 ; Recognizes pitch & octave
-(setq pitch-regex "\\([a-z]+[,']*\\|<[^>]*>\\)\\(=[,']*\\)?")
+(defvar pitch-regex "\\([a-z]+[,']*\\|<[^>]*>\\)\\(=[,']*\\)?")
 ; Recognizes duration
-(setq duration-regex "[ \t\n]*\\(\\(\\(128\\|6?4\\|3?2\\|16?\\|8\\)\\([.]*\\)\\)\\([ \t]*[*][ \t]*\\([0-9]+\\)\\(/\\([1-9][0-9]*\\)\\)?\\)?\\)")
+(defvar duration-regex "[ \t\n]*\\(\\(\\(128\\|6?4\\|3?2\\|16?\\|8\\)\\([.]*\\)\\)\\([ \t]*[*][ \t]*\\([0-9]+\\)\\(/\\([1-9][0-9]*\\)\\)?\\)?\\)")
 
 ; These keywords precede notes that should not be counted during beats
-(setq Parm-Keywords '("key" "clef" "appoggiatura" "acciaccatura" "grace"
+(defvar Parm-Keywords '("key" "clef" "appoggiatura" "acciaccatura" "grace"
 		      "override" "revert" "glissando"))
 
 
@@ -77,35 +77,32 @@
 
 (defun add-fractions (f1 f2)
   "Adds two fractions, both are (numerator denominator)"
-  (setq result (list (+ (* (car f1) (cadr f2)) (* (car f2) (cadr f1)))
-		     (* (cadr f1) (cadr f2))))
-  (setq result (reduce-fraction result 2))
-  (setq result (reduce-fraction result 3))
-  (setq result (reduce-fraction result 5))
-  (setq result (reduce-fraction result 7))
-)
+  (let ((result (list (+ (* (car f1) (cadr f2)) (* (car f2) (cadr f1)))
+		      (* (cadr f1) (cadr f2)))))
+    (dolist (divisor '(2 3 5 7))
+      (setq result (reduce-fraction result divisor)))
+    result))
 
 
 (defun reduce-fraction (f divisor)
-  "Eliminates divisor from fraction if present"
-  (while (and (= 0 (% (car result) divisor))
-	      (= 0 (% (cadr result) divisor))
-	      (< 1 (cadr result))
-	      (< 0 (car result)))
-    (setq result (list (/ (car result) divisor) (/ (cadr result) divisor))))
-  result
-)
+  "Eliminates divisor from fraction F if present"
+  (while (and (= 0 (% (car f) divisor))
+	      (= 0 (% (cadr f) divisor))
+	      (< 1 (cadr f))
+	      (< 0 (car f)))
+    (setq f (list (/ (car f) divisor) (/ (cadr f) divisor))))
+  f)
 
 
 (defun parse-duration (duration)
-  "Returns a duration string parsed as '(numerator denominator)"
+  "Returns a duration string parsed as (numerator denominator)"
   (string-match duration-regex duration)
   (let ((result (list 1 (string-to-number (extract-match duration 2))))
 	(dots (extract-match duration 4))
 	(numerator (or (extract-match duration 6) "1"))
 	(denominator (or (extract-match duration 8) "1")))
     (if (and (not (null dots)) (< 0 (string-width dots)))
-	(dotimes (dummy (string-width dots))
+	(dotimes (_ (string-width dots))
 	  (setq result (list (1+ (* 2 (car result))) (* 2 (cadr result))))))
     (list (* (string-to-number numerator) (car result))
 	  (* (string-to-number denominator) (cadr result)))
@@ -196,18 +193,17 @@ If next note has no duration, returns t"
 	    (progn
 	      (if (looking-at "[ \t\n]*?\\([a-z0-9_]+\\|{[^}]*}\\|\"[^\"]*\"\\)")
 		  (goto-char (match-end 0))
-		(error "Improper regex match:")
-		(error "Unknown text: %s")
+		(error "Improper regex match: %s"
+		       (buffer-substring (point) (min (point-max) (+ (point) 20))))
 ))))))
 
 (defun find-measure-start ()
-  (let ((start (re-search-backward "|" 0 t)))
-    (if (null start)
-	-1
-      (if (looking-at "[^ \n\t]*\"")
-	  (find-measure-start)
-	(point)
-))))
+  "Move to the previous | outside strings and comments; return its position.
+Return -1 (and do not move) if there is none."
+  (let ((origin (point)) (start nil))
+    (while (and (setq start (re-search-backward "|" nil t))
+                (nth 8 (syntax-ppss start))))
+    (or start (progn (goto-char origin) -1))))
 
 (defun get-beat ()
   (save-excursion
@@ -218,7 +214,7 @@ If next note has no duration, returns t"
 	     (duration (if (= -1 last-dur) 0 (parse-duration (match-string 0))))
 	     (result '(0 1)))		; 0 in fraction form
 	(if (= measure-start -1)
-	    (message "No | before point")
+	    nil
 	  (goto-char (1+ measure-start))
 	  (goto-note-begin)
 	  (while (< (point) end)
@@ -263,18 +259,25 @@ If next note has no duration, returns t"
 Recognizes chords, and triples."
   (interactive)
   (let ((beat (get-beat)))
-    (message "Beat: %d/%d" (car beat) (cadr beat)))
-)
+    (if beat
+        (message "Beat: %d/%d" (car beat) (cadr beat))
+      (message "No | before point"))))
 
 (defun lilypond-electric-bar ()
-  "Indicate the number of beats in last measure when a | is inserted"
+  "Indicate the number of beats in last measure when a | is inserted.
+Does nothing special in strings, comments and Scheme code, and never
+signals an error."
   (interactive)
   (self-insert-command 1)
-  (save-excursion
-    (save-restriction
-      (backward-char)
-      (lilypond-what-beat)
-      (forward-char)
-)))
-
-
+  (let ((state (syntax-ppss (1- (point)))))
+    (unless (or (nth 8 state)
+                (let ((open (nth 1 state)))
+                  (and open (eq (char-after open) ?\())))
+      (condition-case nil
+          (save-excursion
+            (save-restriction
+              (backward-char)
+              (let ((beat (get-beat)))
+                (when beat
+                  (message "Beat: %d/%d" (car beat) (cadr beat))))))
+        (error nil)))))

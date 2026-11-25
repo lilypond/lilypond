@@ -1,4 +1,4 @@
-;;;; lilypond-font-lock.el --- syntax coloring for LilyPond mode
+;;;; lilypond-font-lock.el --- syntax coloring for LilyPond mode  -*- lexical-binding: t -*-
 ;;;;
 ;;;; This file is part of LilyPond, the GNU music typesetter.
 ;;;;
@@ -35,99 +35,250 @@
 ;; For changes see the LilyPond ChangeLog
 ;;
 
-;; TODO:
-;;   - handle lexer modes (\header, \melodic) etc.
+;; Fontification is context dependent: music, lyrics, embedded Scheme,
+;; strings and comments each get their own treatment.  The context at a
+;; position is derived from `syntax-ppss' (see lilypond-syntax.el), and
+;; every rule is wrapped in a matcher that only accepts matches in the
+;; contexts where the rule is meaningful.  Strings and comments are
+;; fontified from the syntax table.  Embedded Scheme is highlighted with
+;; the rules of `scheme-mode'.
+
+(require 'scheme)
+(require 'lilypond-syntax)
+
+;;; Context detection
+
+(defconst lilypond--lyrics-prefix-re
+  (concat "\\\\\\(?:lyricmode\\|lyrics\\|addlyrics"
+          "\\|lyricsto[ \t\n]+\\(?:\"[^\"]*\"\\|[^ \t\n{]+\\)\\)"
+          "[ \t\n]*")
+  "Regexp matching what precedes the opening brace of a lyrics block.")
+
+(defun lilypond--lyrics-brace-p (open)
+  "Return non-nil if the brace at OPEN starts a block of lyrics."
+  (and (eq (char-after open) ?{)
+       (save-excursion
+         (goto-char open)
+         (looking-back lilypond--lyrics-prefix-re
+                       (max (point-min) (- open 300))))))
+
+(defun lilypond--context (pos)
+  "Return the lexical context at POS.
+One of `string', `comment', `scheme', `lyrics' or `music'.
+Point and the match data are left alone."
+  (save-excursion
+   (save-match-data
+    (lilypond--context-1 pos))))
+
+(defun lilypond--context-1 (pos)
+  "Do the work of `lilypond--context' for POS."
+  (let ((s (syntax-ppss pos)))
+    (cond ((nth 3 s) 'string)
+          ((nth 4 s) 'comment)
+          ;; The opening parenthesis of a Scheme form is itself Scheme.
+          ((and (memq (char-after pos) '(?\( ?\)))
+                (memq (syntax-class (syntax-after pos)) '(4 5)))
+           'scheme)
+          (t
+           (let ((open (nth 1 s)))
+             (cond ((and open (eq (char-after open) ?\()) 'scheme)
+                   ((let (found)
+                      (dolist (p (nth 9 s))
+                        (when (lilypond--lyrics-brace-p p) (setq found t)))
+                      found)
+                    'lyrics)
+                   (t 'music)))))))
+
+(defconst lilypond--identifier-continues-re
+  "[[:alpha:][:nonascii:]]\\|[-_][[:alpha:][:nonascii:]]"
+  "Text that continues an identifier whose first part was just matched.
+LilyPond identifiers consist of letters (including non-ASCII ones) with
+single hyphens or underscores allowed between letters.  So `a-list' is
+an identifier, while `a--' and `a__' are the note `a' followed by two
+characters that are not part of a name.")
+
+(defun lilypond--matcher (regexp accept &optional offset reject-after)
+  "Return a font-lock matcher for REGEXP restricted to contexts in ACCEPT.
+The context is determined at the beginning of the match plus OFFSET.
+A match directly followed by text matching REJECT-AFTER is skipped."
+  (lambda (limit)
+    (let (found stop)
+      (while (and (not found) (not stop)
+                  (re-search-forward regexp limit t))
+        (cond
+         ((and (memq (save-match-data
+                       (lilypond--context (+ (match-beginning 0) (or offset 0))))
+                     accept)
+               (not (and reject-after (looking-at reject-after))))
+          (setq found t))
+         ((= (match-beginning 0) (match-end 0))
+          (if (< (point) limit) (forward-char 1) (setq stop t)))))
+      found)))
+
+(defun lilypond--rule (regexp accept &rest highlight)
+  "Make a font-lock rule from REGEXP, ACCEPT and the HIGHLIGHT spec."
+  (cons (lilypond--matcher regexp accept) highlight))
+
+(defun lilypond--lyrics-text-matcher (limit)
+  "Font-lock matcher for the text between the braces of a lyrics block."
+  (let (found)
+    (while (and (not found)
+                (re-search-forward (concat lilypond--lyrics-prefix-re "{")
+                                   limit t))
+      (let ((open (1- (point))))
+        (when (memq (save-match-data (lilypond--context (match-beginning 0)))
+                    '(music lyrics))
+          (let ((close (save-match-data
+                         (ignore-errors (scan-lists open 1 0)))))
+            (when (and close (> (- close open) 2))
+              (set-match-data (list (1+ open) (1- close)))
+              (goto-char (1- close))
+              (setq found t))))))
+    found))
+
+;;; Rules
+
+(defun lilypond--symbolize-regexp (re)
+  "Make RE use symbol, not word, constituents.
+`scheme-mode' matches identifiers with `\\sw' and `\\>', which stop at a
+hyphen once `-' is a symbol constituent, giving partly highlighted names
+like `define-public' or `my-func'."
+  (let ((case-fold-search nil))
+    (setq re (replace-regexp-in-string (regexp-quote "\\sw") "\\(?:\\sw\\|\\s_\\)" re t t))
+    (setq re (replace-regexp-in-string (regexp-quote "\\>") "\\_>" re t t))
+    (replace-regexp-in-string (regexp-quote "\\<") "\\_<" re t t)))
+
+(defconst lilypond--scheme-font-lock-keywords
+  (mapcar (lambda (entry)
+            (if (stringp (car-safe entry))
+                (cons (lilypond--matcher
+                       (lilypond--symbolize-regexp (car entry)) '(scheme) 1)
+                      (cdr entry))
+              entry))
+          scheme-font-lock-keywords-2)
+  "The rules of `scheme-mode', restricted to Scheme regions.")
 
 (defconst lilypond-font-lock-keywords
   (let* ((kwregex (mapconcat (lambda (x) (concat "\\" x))  lilypond-keywords "\\|"))
 	 (iregex (mapconcat (lambda (x) (concat "\\" x))  lilypond-identifiers "\\|"))
-	 (ncrwregex (mapconcat (lambda (x) (concat "" x))  lilypond-non-capitalized-reserved-words "\\|"))
+	 (ncrwregex (mapconcat #'identity
+                               ;; Longest first, so that `cis' wins over `c'.
+                               (sort (copy-sequence lilypond-non-capitalized-reserved-words)
+                                     (lambda (a b) (> (length a) (length b))))
+                               "\\|"))
 	 (rwregex (mapconcat (lambda (x) (concat "" x))  lilypond-Capitalized-Reserved-Words "\\|"))
-	 (duration "\\([ \t]*\\(128\\|6?4\\|3?2\\|16?\\|8\\)[.]*\\([ \t]*[*][ \t]*[0-9]+\\(/[1-9][0-9]*\\)?\\)?\\)") 
-	 (longduration "\\([ \t]*\\(\\\\\\(longa\\|breve\\|maxima\\)\\)[.]*\\([ \t]*[*][ \t]*[0-9]+\\(/[1-9][0-9]*\\)?\\)?\\)") 
-)
-
-    (list 
+	 (duration "\\([ \t]*\\(128\\|6?4\\|3?2\\|16?\\|8\\)[.]*\\([ \t]*[*][ \t]*[0-9]+\\(/[1-9][0-9]*\\)?\\)?\\)")
+	 (longduration "\\([ \t]*\\(\\\\\\(longa\\|breve\\|maxima\\)\\)[.]*\\([ \t]*[*][ \t]*[0-9]+\\(/[1-9][0-9]*\\)?\\)?\\)")
+         ;; Contexts in which rules apply.
+         (music '(music lyrics))        ; music and lyrics
+         (notes '(music))               ; music only, not lyrics
+         (code '(music lyrics scheme))) ; anywhere but strings and comments
+    (append
+     (list
 ;; Fonts in use (from GNU Emacs Lisp Reference Manual, elisp.ps):
-;; font-lock- (c)omment / (s)tring / (k)eyword / (b)uiltin / (f)unction-name / 
+;; font-lock- (c)omment / (s)tring / (k)eyword / (b)uiltin / (f)unction-name /
 ;;            (v)ariable-name / (t)ype / co(n)stant / (w)arning -face
 
-;; The order below is designed so that proofreading would be possible.
-
-;; Fontify...
-;; ... (f) identifiers and (k) keywords.
-;; ... (n) user defined indetifiers
-;; ... (v) the right and the left side of '='-marks.
-;; ... (v) reserved words, e.g., FiguredBass.
-;; ... (t) notes and rests
-;; "on top", ... (s) lyrics-mode
-;; "on top", ... (w) horizontal grouping
-;; "on top", ... (f) vertical grouping
-;; "on top", ... (b) expressional grouping
-;; "on top", ... (s) (multiline-)scheme; urgh. one should count the slurs
-;; "on top", ... (s) strings
-;; "on top", ... (c) (multiline-)comments
-
-;; One should note 'font-lock-multiline' has been possible since Emacs 21.1.
-;; See, e.g., text in "http://emacs.kldp.org/emacs-21.1/etc/NEWS".
-
 ;; ... identifiers (defined above, see iregex)
-      (cons (concat "\\(\\([_^-]?\\(" iregex "\\)\\)+\\)\\($\\|[] \t(~{}>\\\\_()^*-]\\)") '(1 font-lock-function-name-face))
+      (lilypond--rule (concat "\\(\\([_^-]?\\(" iregex "\\)\\)+\\)\\($\\|[] \t(~{}>\\\\_()^*-]\\)")
+                      music 1 'font-lock-function-name-face)
 
 ;; ... keywords (defined above, see kwregex)
-      (cons (concat "\\(\\([_^-]?\\(" kwregex "\\)\\)+\\)\\($\\|[] \t(~{}>\\\\_()^*-]\\)") '(1 font-lock-keyword-face))
+      (lilypond--rule (concat "\\(\\([_^-]?\\(" kwregex "\\)\\)+\\)\\($\\|[] \t(~{}>\\\\_()^*-]\\)")
+                      music 1 'font-lock-keyword-face)
 
 ;; ... user defined identifiers, roughly  \[a-zA-Z]+ with single - or _ in between.
-      '("\\([_^-]?\\\\\\([a-zA-Z[:nonascii:]]\\(?:[-_]?[a-zA-Z[:nonascii:]]\\)*\\)\\)" 1 font-lock-constant-face)
+      (lilypond--rule "\\([_^-]?\\\\\\([a-zA-Z[:nonascii:]]\\(?:[-_]?[a-zA-Z[:nonascii:]]\\)*\\)\\)"
+                      music 1 'font-lock-constant-face)
 
 ;; ... the left side of '=' -mark
-      '("\\([_a-zA-Z.0-9-]+\\)[ \t]*=[ \t]*" 1 font-lock-variable-name-face)
+      (lilypond--rule "\\([_a-zA-Z.0-9-]+\\)[ \t]*=[ \t]*" notes 1 'font-lock-variable-name-face)
 
 ;; ... the right side of '=' -mark
-      '("[ \t]*=[ \t]*\\([_a-zA-Z.0-9-]+\\)" 1 font-lock-variable-name-face)
+      (lilypond--rule "[ \t]*=[ \t]*\\([_a-zA-Z.0-9-]+\\)" notes 1 'font-lock-variable-name-face)
+
+;; ... the grob path after \override, \revert, \overrideProperty (and \temporary
+;;     ones), e.g. Stem.cross-staff or Voice.Stem.thickness.  Without
+;;     this, only \override got it, through the `=' rules above.
+      (lilypond--rule (concat "\\\\\\(?:override\\|revert\\|overrideProperty\\)[ \t\n]+"
+                              "\\([A-Z][A-Za-z]*"
+                              "\\(?:\\.[A-Za-z][-_A-Za-z0-9]*\\)*\\)")
+                      notes 1 'font-lock-variable-name-face)
+
+;; ... the path after \tweak: an optional grob name, then the property and
+;;     subproperties, e.g. `color', `Stem.thickness', `bound-details.left.text'
+      (lilypond--rule (concat "\\\\tweak[ \t\n]+"
+                              "\\([A-Za-z][-_A-Za-z0-9]*\\(?:\\.[A-Za-z][-_A-Za-z0-9]*\\)*\\)")
+                      notes 1 'font-lock-variable-name-face)
+
+;; ... the context property name after \set, \unset, \pushContextProperty,
+;;     \popContextProperty, with optional context: Staff.harmonicDots
+      (lilypond--rule (concat "\\\\\\(?:set\\|unset\\|pushContextProperty\\|popContextProperty\\)[ \t\n]+"
+                              "\\(\\(?:[A-Z][A-Za-z]*\\.\\)?[A-Za-z][-_A-Za-z0-9]*\\)")
+                      notes 1 'font-lock-variable-name-face)
 
 ;; ... reserved words (defined above, see rwregex)
-      (cons (concat "\\(" rwregex "\\)") 'font-lock-variable-name-face)
+      (lilypond--rule (concat "\\(" rwregex "\\)") music 0 'font-lock-variable-name-face)
 
 ;; ... note or rest with (an accidental and) a duration, e.g., b,?16.*3/4
-      (cons (concat "\\(^\\|[ <{[/~(!)\t\\|]\\)\\(\\(\\(" ncrwregex "\\)[,']*[?!]?\\|[srR]\\)" duration "?\\)") '(2 font-lock-type-face))
+      (cons (lilypond--matcher
+             (concat "\\(^\\|[ <{[/~(!)\t\\|]\\)\\(\\(\\(" ncrwregex "\\)[,']*[?!]?\\|[srR]\\)" duration "?\\)")
+             notes 0 lilypond--identifier-continues-re)
+            '(2 font-lock-type-face))
 
 ;; "on top", ... notes and rests with a long duration
-      (cons (concat "\\(^\\|[ <{[/~(!)\t\\|]\\)\\(\\(\\(" ncrwregex "\\)[,']*[?!]?\\|[srR]\\)" longduration "\\)") '(2 font-lock-type-face t))
+      (cons (lilypond--matcher
+             (concat "\\(^\\|[ <{[/~(!)\t\\|]\\)\\(\\(\\(" ncrwregex "\\)[,']*[?!]?\\|[srR]\\)" longduration "\\)")
+             notes 0 lilypond--identifier-continues-re)
+            '(2 font-lock-type-face t))
 
-;; "on top", ... lyrics-mode: fontify everything between '<'...'>' or '{'...'}'
-;            URGH, does not know anything about inner brackets.
-;            Multiple lines may need refontifying (C-c f).
-      '("\\(\\\\lyrics[^{<]*\\)\\({[^}]*\\|<[^>]*\\)" 2 font-lock-string-face t)
+;; "on top", ... lyrics: the text between the braces of \lyricmode {...},
+;;               \addlyrics {...}, \lyricsto "x" {...}.  Only where nothing
+;;               else has fontified it.
+      (cons #'lilypond--lyrics-text-matcher '(0 font-lock-string-face keep))
 
 ;; "on top", ... horizontal grouping, also as postfix syntax '-*':
 ;;               - brackets '{[]}'
 ;;               - ties '~'
 ;;               - ligatures \[, \]
-      '("\\(-?[][~}{]\\|\\\\[][]\\)" 0 font-lock-constant-face t)
+      (lilypond--rule "\\(-?[][~}{]\\|\\\\[][]\\)" music 0 'font-lock-constant-face t)
 
 ;; "on top", ... vertical grouping:
 ;;               - '<>'-chord brackets with '\\'-voice sep., not marcato '->'
 ;;               - '<< a b >>8' -chords
-      (cons (concat "\\(\\(-.\\)+\\|[^-^_]\\)\\([<>]+\\(" duration "\\|" longduration "\\)?\\|\\\\\\\\\\)") '(3 font-lock-function-name-face t))
+      (lilypond--rule (concat "\\(\\(-.\\)+\\|[^-^_]\\)\\([<>]+\\(" duration "\\|" longduration "\\)?\\|\\\\\\\\\\)")
+                      notes 3 'font-lock-function-name-face t)
 
 ;; "on top", ... expressional grouping, also as postfix syntax '-*':
 ;;               - slurs ( ), \( \), [-^_][()]
-;;               - hairpins \<, \>, \! 
-      '("\\(-?\\\\[(<!>)]\\|[-^_]?[()]\\)" 0 font-lock-builtin-face t)
+;;               - hairpins \<, \>, \!
+      (lilypond--rule "\\(-?\\\\[(<!>)]\\|[-^_]?[()]\\)" music 0 'font-lock-builtin-face t)
 
-;; "on top", ... (multiline-)scheme: try find slurs up to 7th
-      '("[_^-]?#\\(#[ft]\\|-?[0-9.]+\\|\"[^\"]*\"\\|['`]?[a-zA-Z:-]+\\|['`]?([^()]*\\(([^()]*\\(([^()]*\\(([^()]*\\(([^()]*\\(([^()]*\\(([^)]*)[^()]*\\)*)[^()]*\\)*)[^()]*\\)*)[^()]*\\)*)[^()]*\\)*)[^()]*\\)*[^)]*)\\)" 0 font-lock-string-face t)
+;; Scheme in music: the `#' or `$' that introduces it, and simple data
+;; such as `##t', `#3', `#'foo', `#red'.  Scheme forms `#(...)' are
+;; highlighted with the rules of scheme-mode, below.
+      (lilypond--rule "\\([#$]['`,@]*\\)(" code 1 'font-lock-preprocessor-face)
+      (lilypond--rule "\\([#$]\\)\\(#[tf]\\)" code
+                      '(1 font-lock-preprocessor-face) '(2 font-lock-constant-face))
+      (lilypond--rule "\\([#$]\\)\\(['`]?[-+]?\\(?:[0-9]+\\|\\.[0-9]\\)[0-9./]*\\)" code
+                      '(1 font-lock-preprocessor-face) '(2 font-lock-constant-face))
+      (lilypond--rule "\\([#$]\\)\\('[A-Za-z_][^ \t\n(){}\"]*\\)" code
+                      '(1 font-lock-preprocessor-face) '(2 font-lock-constant-face))
+      (lilypond--rule "\\([#$]\\)\\([A-Za-z_][^ \t\n(){}\"']*\\)" code
+                      '(1 font-lock-preprocessor-face) '(2 font-lock-variable-name-face))
+;; ... the delimiters of music in Scheme
+      (lilypond--rule "#[{}]" code 0 'font-lock-preprocessor-face t))
 
-;; "on top", ... strings, match also unending strings at eof:
-;;               if '\n' was not found, it must be '$' which is eof (?).
-      '("\\([_^-]?\"\\([^\"\\\\]\\|\\\\.\\|\\\\\n\\)*\\(\"\\|$\\)\\)" 0 font-lock-string-face t)
-
-;; "on top", ... (multiline-)comments
-      '("\\(%\\({[^%]*%\\(}\\|\\([^}][^%]*%\\)+}\\)\\|.*\\)\\)" 0 font-lock-comment-face t)
-
-      )
-    )
+;; Scheme forms: scheme-mode's rules, plus a few for LilyPond.
+     lilypond--scheme-font-lock-keywords
+     (list
+      (lilypond--rule "\\<ly:[-a-zA-Z0-9!?<>=*+/.]+" '(scheme) 0 'font-lock-builtin-face)
+      (lilypond--rule (concat "(\\(define-\\(?:music-function\\|event-function\\|scheme-function"
+                              "\\|void-function\\|markup-command\\|markup-list-command"
+                              "\\|syntax-function\\|post-event-function\\|simple-music-function"
+                              "\\|public-music-function\\)\\)\\>")
+                      '(scheme) 1 'font-lock-keyword-face t)
+      (lilypond--rule "#[tf]\\>" '(scheme) 0 'font-lock-constant-face))))
   "Additional expressions to fontify in LilyPond mode.")
 
 ;; define a mode-specific abbrev table for those who use such things
@@ -136,74 +287,7 @@
 
 (define-abbrev-table 'lilypond-mode-abbrev-table nil)
 
-(defvar lilypond-mode-syntax-table nil
-  "Syntax table used in `lilypond-mode' buffers.")
+;; The syntax table and the context dependent syntax handling live in
+;; lilypond-syntax.el.
 
-(defun lilypond-mode-set-syntax-table (&optional not-punct)
-  "Change syntax table according to the argument `not-punct' which contains characters which are given a context dependent non-punctuation syntax: parentheses may be set to parenthesis syntax and characters `-', `^' and `_' may be set to escape syntax."
-  (if (not not-punct) (setq not-punct '()))
-  (setq lilypond-mode-syntax-table (make-syntax-table))
-  (let ((defaults 	  
-	  '(
-	    ;; NOTE: Emacs knows only "13"-style (used), XEmacs knows also "1b3b", etc.
-	    ( ?\% . "< 13" )   ; comment starter, 1st char in block-comments
-	    ( ?\n . ">")       ; newline: comment ender
-	    ( ?\r . ">")       ; formfeed: comment ender
-	    ( ?\\ . "\\" )     ; escape characters (as '\n' in strings)
-	    ( ?\" . "\"" )     ; string quote characters
-	    ;; word constituents (e.g., belonging to a note)
-	    ( ?\' . "w") ( ?\, . "w") ; transposing octaves
-	    ;; punctuation characters (separate symbols from another)
-	    ( ?\$ . "." ) ( ?\& . "." )
-	    ( ?\* . "." ) ( ?\+ . "." ) ( ?\/ . "." )  ( ?\= . "." )
-	    ( ?\| . "." )      ; bar line
-	    )))
-    ;; all the paren characters are now handled by lily-specific indenting/matching code in lilypond-indent.el
-    (if (or (memq ?\{ not-punct) (memq ?\} not-punct))
-	(setq defaults (cons '( ?\{ . "(} 2" ) (cons '( ?\} . "){ 4" ) defaults))) ; begin and end of a block-comment
-      (setq defaults (cons '( ?\{ . ". 2" ) (cons '( ?\} . ". 4" ) defaults))))    ; begin and end of a block-comment
-    (if (or (memq ?\[ not-punct) (memq ?\] not-punct))
-	(setq defaults (cons '( ?\[ . "(]" ) (cons '( ?\] . ")[" ) defaults)))
-      (setq defaults (cons '( ?\[ . "." ) (cons '( ?\] . "." ) defaults))))
-    (if (or (memq ?\< not-punct) (memq ?\> not-punct))
-	(setq defaults (cons '( ?\< . "(>" ) (cons '( ?\> . ")<" ) defaults)))
-      (setq defaults (cons '( ?\< . "." ) (cons '( ?\> . "." ) defaults))))
-    (if (or (memq ?\( not-punct) (memq ?\) not-punct))
-	(setq defaults (cons '( ?\( . "()" ) (cons '( ?\) . ")(" ) defaults)))
-      (setq defaults (cons '( ?\( . "." ) (cons '( ?\) . "." ) defaults))))
-    ;; In LilyPond the following chars serve as escape chars, e.g., c^> d-) e_( , 
-    ;; but they may be set to punctuation chars, since inside strings they should not act as escape chars
-    (setq defaults (cons (if (memq ?- not-punct) '( ?\- . "\\" ) '( ?\- . "." ) ) defaults))
-    (setq defaults (cons (if (memq ?^ not-punct) '( ?^ . "\\" ) '( ?^ . "." ) ) defaults))
-    (setq defaults (cons (if (memq ?\_ not-punct) '( ?\_ . "\\" ) '( ?\_ . "." ) ) defaults))
-    (mapcar (function
-	     (lambda (x) (modify-syntax-entry
-			  (car x) (cdr x) lilypond-mode-syntax-table)))
-	    defaults)
-    (set-syntax-table lilypond-mode-syntax-table)))
-
-(defun lilypond-mode-context-set-syntax-table ()
-  "Change syntax table according to current context."
-  (interactive)
-  ;; default syntax table sets parentheses to punctuation characters
-  (lilypond-mode-set-syntax-table) 
-  ;; find current context
-  (setq context (parse-partial-sexp (point-min) (point)))
-  (cond ((nth 3 context)) ; inside string
-	((nth 4 context)) ; inside a comment
-	((eq (char-syntax (or (char-before (point)) 0)) ?\\)) ; found escape-char
-	((and (eq (char-syntax (or (char-before (- (point) 1)) 0)) ?\\)
-	      (memq (char-before (point)) '( ?\) ?\] )))) ; found escape-char
-	((memq (char-before (point)) '( ?\) ))
-	 (lilypond-mode-set-syntax-table '( ?\( ?\) )))
-	((memq (char-before (point)) '( ?\] ))
-	 (lilypond-mode-set-syntax-table '( ?\[ ?\] )))
-	((memq (char-before (point)) '( ?\> ?\} ))
-	 (lilypond-mode-set-syntax-table '( ?\< ?\> ?\{ ?\} ?\^ ?\- ?\_ )))
-	((memq (char-after (point)) '( ?\( ))
-	 (lilypond-mode-set-syntax-table '( ?\( ?\) )))
-	((memq (char-after (point)) '( ?\[ ))
-	 (lilypond-mode-set-syntax-table '( ?\[ ?\] )))
-	((memq (char-after (point)) '( ?\< ?\{ ))
-	 (lilypond-mode-set-syntax-table '( ?\< ?\> ?\{ ?\} ?\^ ?\- ?\_ )))
-	))
+(provide 'lilypond-font-lock)

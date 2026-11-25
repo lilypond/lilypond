@@ -1,4 +1,4 @@
-;;;; lilypond-mode.el -- Major mode for editing GNU LilyPond music scores
+;;;; lilypond-mode.el -- Major mode for editing GNU LilyPond music scores  -*- lexical-binding: t -*-
 ;;;; This file is part of LilyPond, the GNU music typesetter.
 ;;;;
 ;;;; Copyright (C) 1999--2026 Jan Nieuwenhuizen <janneke@gnu.org>
@@ -30,9 +30,11 @@
 ;;; for installing instructions.
 
 (require 'easymenu)
+(require 'cl-lib)
 (require 'compile)
+(require 'lilypond-syntax)
 
-(defconst lilypond-version "2.5.20"
+(defconst lilypond-version "2.27.6"
   "`lilypond-mode' version number.")
 
 (defconst lilypond-help-address "bug-lilypond@gnu.org"
@@ -126,7 +128,7 @@ Finds file lilypond-words.el from load-path."
 	(setq currword (car co))
 	(if (string-equal "-" (car (setq co (cdr co))))
 	    (progn
-	      (add-to-list 'wordlist currword)
+	      (cl-pushnew currword wordlist :test #'equal)
 	      (while (and (> (length co) 0)
 			  (not (string-equal "-" (car (setq co (cdr co))))))))))
       (reverse wordlist)))
@@ -148,7 +150,7 @@ Finds file lilypond-words.el from load-path."
 		     (not (string-equal "\\breve" currword))
 		     (not (string-equal "\\maxima" currword))
 		     (string-equal (downcase currword) currword))
-		(add-to-list 'wordlist currword)))
+		(cl-pushnew currword wordlist :test #'equal)))
 	(if (string-equal "-" (car (setq co (cdr co))))
 	    (while (and (> (length co) 0)
 			(not (string-equal "-" (car (setq co (cdr co)))))))))
@@ -167,7 +169,7 @@ Finds file lilypond-words.el from load-path."
 	    	     (= (match-beginning 0) 1)
 	    	     (= (match-end 0) (length currword))
 		     (not (string-equal (downcase currword) currword)))
-		(add-to-list 'wordlist currword)))
+		(cl-pushnew currword wordlist :test #'equal)))
 	(if (string-equal "-" (car (setq co (cdr co))))
 	    (while (and (> (length co) 0)
 			(not (string-equal "-" (car (setq co (cdr co)))))))))
@@ -185,7 +187,7 @@ Finds file lilypond-words.el from load-path."
 	    	     (= (match-beginning 0) 0)
 	    	     (= (match-end 0) (length currword))
 		     (not (string-equal (downcase currword) currword)))
-		(add-to-list 'wordlist currword)))
+		(cl-pushnew currword wordlist :test #'equal)))
 	(if (string-equal "-" (car (setq co (cdr co))))
 	    (while (and (> (length co) 0)
 			(not (string-equal "-" (car (setq co (cdr co)))))))))
@@ -203,7 +205,7 @@ Finds file lilypond-words.el from load-path."
 	    	     (= (match-beginning 0) 0)
 	    	     (= (match-end 0) (length currword))
 		     (string-equal (downcase currword) currword))
-		(add-to-list 'wordlist currword)))
+		(cl-pushnew currword wordlist :test #'equal)))
 	(if (string-equal "-" (car (setq co (cdr co))))
 	    (while (and (> (length co) 0)
 			(not (string-equal "-" (car (setq co (cdr co)))))))))
@@ -607,7 +609,7 @@ Must be the car of an entry in `lilypond-command-alist'."
   (write-region begin end (lilypond-region-file begin end) nil 'nomsg)
   (lilypond-command (lilypond-command-query
 		     (lilypond-region-file begin end))
-		    '(lambda () (lilypond-region-file begin end)))
+		    (lambda () (lilypond-region-file begin end)))
   ;; Region may deactivate even if buffer was intact, reactivate?
   ;; Currently, also deactived regions are used.
   )
@@ -1010,14 +1012,15 @@ The Insert Tag -menu is split into parts if it is long enough."
       (setq imax (- (min (+ imin w) (length lilypond-menu-keywords)) 1))
       (setq lw (nth imin lilypond-menu-keywords))
       (setq rw (nth imax lilypond-menu-keywords))
-      (add-to-list 'split
+      (cl-pushnew
          (let ((l (list (concat (substring lw 0 (min 7 (length lw)))
 				" ... "
 				(substring rw 0 (min 7 (length rw)))))))
 	   (while (<= imin imax)
-	     (add-to-list 'l (nth imin li))
+	     (cl-pushnew (nth imin li) l :test #'equal)
 	     (setq imin (1+ imin)))
-	   (reverse l))))
+	   (reverse l))
+         split :test #'equal))
     (if (> (length lilypond-menu-keywords) 12) (reverse split) li)))
 
 ;;; lilypond-mode-menu should not be interactive, via "M-x lilypond-<Tab>"
@@ -1089,118 +1092,29 @@ The Insert Tag -menu is split into parts if it is long enough."
     (message "%s" "lilypond-imenu already exists.")))
 (put 'lilypond-add-imenu-menu 'menu-enable '(not lilypond-imenu))
 
-(define-derived-mode lilypond-mode prog-mode "lilypond-mode"
+(define-derived-mode lilypond-mode prog-mode "LilyPond"
   "Major mode for editing LilyPond music files.
 
 This mode knows about LilyPond keywords and line comments, not about
 indentation or block comments.  It features easy compilation, error
 finding and viewing of a LilyPond source buffer or region.
 
-COMMANDS
-\\{lilypond-mode-map}
-VARIABLES
-
-lilypond-command-alist\t\talist from name to command"
-  ;; set up local variables
-  (kill-all-local-variables)
-
-  (make-local-variable 'font-lock-defaults)
-  (setq font-lock-defaults '(lilypond-font-lock-keywords))
-
-  ;; string and comments are fontified explicitly
-  (make-local-variable 'font-lock-keywords-only)
-  (setq font-lock-keywords-only t)
-
-  ;; Multi-line font-locking needs Emacs 21.1 or newer.
-  ;; For older versions there is hotkey "C-c f".
-  (make-local-variable 'font-lock-multiline)
-  (setq font-lock-multiline t)
-
-  (make-local-variable 'paragraph-separate)
-  (setq paragraph-separate "^[ \t]*$")
-
-  (make-local-variable 'paragraph-start)
-  (setq	paragraph-start "^[ \t]*$")
-
-  (make-local-variable 'comment-start)
-  (setq comment-start "%")
-
-  (make-local-variable 'comment-start-skip)
-  (setq comment-start-skip "%{? *")
-
-  (make-local-variable 'comment-end)
-  (setq comment-end "")
-
-  (make-local-variable 'block-comment-start)
-  (setq block-comment-start "%{")
-
-  (make-local-variable 'block-comment-end)
-  (setq block-comment-end   "%}")
-
-  (make-local-variable 'indent-line-function)
-  (setq indent-line-function 'lilypond-indent-line)
-
-  (lilypond-mode-set-syntax-table '(?\< ?\> ?\{ ?\}))
-  (setq major-mode 'lilypond-mode)
-  (setq mode-name "LilyPond")
-  (setq local-abbrev-table lilypond-mode-abbrev-table)
-  (use-local-map lilypond-mode-map)
-
-  ;; In XEmacs imenu was synched up with: FSF 20.4
-  (make-local-variable 'imenu-generic-expression)
-  (setq imenu-generic-expression lilypond-imenu-generic-expression)
-  ;; (imenu-add-to-menubar "Index") ; see lilypond-add-imenu-menu
-
-  ;; In XEmacs one needs to use 'easy-menu-add'.
-  (if (string-match "XEmacs\\|Lucid" emacs-version)
-      (progn
-	(easy-menu-add lilypond-mode-menu)
-	(easy-menu-add lilypond-command-menu)))
-
-  ;; Use Command on Region even for inactive mark (region).
-  (if (string-match "XEmacs\\|Lucid" emacs-version)
-      (progn
-	(setq zmacs-regions nil)
-	(make-local-hook 'post-command-hook)) ; XEmacs requires
-    (setq mark-even-if-inactive t))
-
-  ;; Context dependent syntax tables in lilypond-mode
-  (add-hook 'post-command-hook 'lilypond-mode-context-set-syntax-table nil t)
-
-  ;; Turn on paren-mode buffer-locally, i.e., in lilypond-mode
-  (if (string-match "XEmacs\\|Lucid" emacs-version)
-      (progn
-	(make-local-variable 'paren-mode)
-	(paren-set-mode 'paren)
-	(make-local-variable 'blink-matching-paren)
-	(setq blink-matching-paren t)
-	)
-    (progn
-      (make-local-variable 'blink-matching-paren-on-screen)
-      (setq blink-matching-paren-on-screen t)
-     ))
-
-  ;; run the mode hook. lilypond-mode-hook use is deprecated
-  (run-hooks 'lilypond-mode-hook))
-
-(defun lilypond-version ()
-  "Echo the current version of `lilypond-mode' in the minibuffer."
-  (interactive)
-  (message "Using `lilypond-mode' version %s" lilypond-version))
-
-(load-library "lilypond-font-lock")
-(load-library "lilypond-indent")
-(load-library "lilypond-what-beat")
-
-(defun lilypond-guile ()
-  (interactive)
-  (require 'ilisp)
-  (guile "lilyguile" (lilypond-command-expand (cadr (assoc "LilyPond" lilypond-command-alist))
-                                              (funcall 'lilypond-get-master-file)))
-  (comint-default-send (ilisp-process) "(define-module (*anonymous-ly-0*))")
-  (comint-default-send (ilisp-process) "(set! %load-path (cons \"/usr/share/ilisp/\" %load-path))")
-  (comint-default-send (ilisp-process) "(use-modules (guile-user) (guile-ilisp))")
-  (comint-default-send (ilisp-process) "(newline)"))
+\\{lilypond-mode-map}"
+  (setq-local font-lock-defaults '(lilypond-font-lock-keywords))
+  (setq-local font-lock-keywords-only nil)
+  (setq-local font-lock-multiline t)
+  (setq-local paragraph-separate "^[ \t]*$")
+  (setq-local paragraph-start "^[ \t]*$")
+  (setq-local comment-start "%")
+  (setq-local comment-start-skip "%{? *")
+  (setq-local comment-end "")
+  (setq-local indent-line-function #'lilypond-indent-line)
+  (setq-local fill-paragraph-function #'lilypond-fill-paragraph)
+  (add-hook 'fill-nobreak-predicate #'lilypond--no-break-in-scheme-p nil t)
+  (setq-local imenu-generic-expression lilypond-imenu-generic-expression)
+  (add-hook 'completion-at-point-functions #'lilypond-completion-at-point nil t)
+  ;; Static syntax table plus context dependent `syntax-table' properties.
+  (lilypond-syntax-setup))
 
 (provide 'lilypond-mode)
 ;;; lilypond-mode.el ends here
