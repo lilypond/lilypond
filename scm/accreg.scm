@@ -58,7 +58,14 @@ for examples."
              (let* ((instrument definition)
                     (register
                      (ly:assoc-get name (ly:assoc-get 'register instrument)))
-                    (reedbanks (ly:assoc-get 'reedbank instrument)))
+                    (reedbanks (ly:assoc-get 'reedbank instrument))
+                    (paper (let loop ((p (ly:output-def-parent layout)) (layout layout))
+                             (if (ly:output-def? p)
+                                 (loop (ly:output-def-parent p) p)
+                                 layout)))
+                    ;; is there nothing simpler?
+                    (output-scale (/ (ly:output-def-lookup layout 'output-scale 1)
+                                     (ly:output-def-lookup paper 'output-scale 1))))
                (interpret-markup
                 layout props
                 (make-general-align-markup
@@ -66,7 +73,9 @@ for examples."
                  (fold (lambda (d m)
                          (make-combine-markup
                           m (make-translate-scaled-markup
-                             d (make-musicglyph-markup "accordion.dot"))))
+                             (cons (* output-scale (car d))
+                                   (* output-scale (cdr d)))
+                             (make-musicglyph-markup "accordion.dot"))))
                        (make-musicglyph-markup
                         (ly:assoc-get 'glyph instrument))
                        (or (ly:assoc-get 'dots register)
