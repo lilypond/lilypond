@@ -33,6 +33,7 @@
 (require 'cl-lib)
 (require 'compile)
 (require 'lilypond-syntax)
+(require 'lilypond-compile)
 
 (defconst lilypond-version "2.27.6"
   "`lilypond-mode' version number.")
@@ -772,6 +773,12 @@ command."
   (define-key lilypond-mode-map [(control c) (control return)] 'lilypond-command-all-midi)
   (define-key lilypond-mode-map "\C-x\C-s" 'lilypond-save-buffer)
   (define-key lilypond-mode-map "\C-cb" 'lilypond-what-beat)
+  ;; Job control: compile and viewer are independent (lilypond-compile.el).
+  (define-key lilypond-mode-map "\C-c\C-l" 'lilypond-compile)
+  (define-key lilypond-mode-map "\C-c\C-v" 'lilypond-compile-and-view)
+  (define-key lilypond-mode-map "\C-c\C-s" 'lilypond-view)
+  (define-key lilypond-mode-map "\C-c\C-k" 'lilypond-kill-compile)
+  (define-key lilypond-mode-map "\C-cx" 'lilypond-set-executable)
   (define-key lilypond-mode-map "\C-cf" 'font-lock-fontify-buffer)
   (define-key lilypond-mode-map "\C-ci" 'lilypond-insert-tag-current)
   ;; the following will should be overridden by LilyPond Quick Insert Mode
