@@ -98,6 +98,7 @@ EDITOR_TEMPLATES = {
         ("emacsclient", "--no-wait", "+%(line)s:%(column)s", "%(file)s"),
         ("emacs", "+%(line)s:%(column)s", "%(file)s"),
     ],
+    "emacsclient": [("emacsclient", "--no-wait", "+%(line)s:%(column)s", "%(file)s")],
     "geany": [("geany", "--line", "%(line)s", "--column", "%(column)s", "%(file)s")],
     "gedit": [("gedit", "--wait", "%(file)s", "+%(line)s:%(column)s")],
     "gvim": [("gvim", "--remote", "+:%(line)s:norm%(column)s", "%(file)s")],
