@@ -919,13 +919,15 @@ Otherwise, return #f."
          (properties   (ly:music-property expr 'grob-property-path
                                           (list (ly:music-property expr 'grob-property))))
          (value   (ly:music-property expr 'grob-value))
-         (once    (ly:music-property expr 'once)))
+         (once    (ly:music-property expr 'once #f))
+         (temporary (not (ly:music-property expr 'pop-first #f))))
 
-    (format #f "~a\\override ~{~a~^.~} = ~a~a"
-            (if (or (null? once)
-                    (not once))
-                ""
-                "\\once ")
+    (format #f "~a~a\\override ~{~a~^.~} = ~a~a"
+            ;; application of \temporary clears the 'once flag, but application
+            ;; of \once does not set 'pop-first.  So we reflect this in the
+            ;; order of print.
+            (if once "\\once " "")
+            (if temporary "\\temporary " "")
             (if (eqv? (*current-context*) 'Bottom)
                 (cons symbol properties)
                 (cons* (*current-context*) symbol properties))

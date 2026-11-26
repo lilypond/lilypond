@@ -363,6 +363,7 @@ are reported on the stderr of this run."
 %% Layout properties
 \test ##[ \override Staff.Stem.thickness = #4.0 #]	% OverrideProperty
 \test ##[ \once \override Beam.beam-thickness = #0.6 #]
+\test ##[ \temporary \override Flag.invisible = ##t#]
 \test ##[ \revert Staff.Stem.thickness #]		% RevertProperty
 \test ##[ \revert Beam.beam-thickness #]
 \test "NOT A BUG" ##[ \oneVoice #]	% resetting a bunch of properties
