@@ -1,4 +1,5 @@
-;;;; lilypond-mode.el -- Major mode for editing GNU LilyPond music scores  -*- lexical-binding: t -*-
+;;; lilypond-mode.el --- Major mode for editing GNU LilyPond music scores  -*- lexical-binding: t -*-
+;;;;
 ;;;; This file is part of LilyPond, the GNU music typesetter.
 ;;;;
 ;;;; Copyright (C) 1999--2026 Jan Nieuwenhuizen <janneke@gnu.org>
@@ -23,1088 +24,230 @@
 ;;;; You should have received a copy of the GNU General Public License
 ;;;; along with LilyPond.  If not, see <http://www.gnu.org/licenses/>.
 
+;;; Commentary:
 
-;;; Inspired on auctex
+;; Major mode for LilyPond input files.  The pieces:
+;;
+;;  lilypond-syntax.el     syntax table and context tracking (music, Scheme,
+;;                         strings, comments, `#{ ... #}')
+;;  lilypond-indent.el     indentation
+;;  lilypond-font-lock.el  highlighting
+;;  lilypond-compile.el    compiling, viewing the PDF, playing MIDI
+;;  lilypond-what-beat.el  beat counting within a bar
+;;  lilypond-dictionary.el keywords and tags, read from lilypond-words.el
+;;  lilypond-words.el      generated list of keywords and tags
+;;
+;; See lilypond-init.el for how to set up Emacs to use this mode.
 
-;;; Look lilypond-init.el or Documentation/topdocs/INSTALL.texi
-;;; for installing instructions.
+;;; Code:
 
 (require 'easymenu)
+(require 'imenu)
 (require 'cl-lib)
-(require 'compile)
 (require 'lilypond-syntax)
 (require 'lilypond-compile)
+(require 'lilypond-dictionary)
 
-(defconst lilypond-version "2.27.6"
-  "`lilypond-mode' version number.")
+(require 'lilypond-font-lock)
+(require 'lilypond-indent)
+(require 'lilypond-what-beat)
 
-(defconst lilypond-help-address "bug-lilypond@gnu.org"
-  "Address accepting submission of bug reports.")
+;;; Completion
 
-(defvar lilypond-mode-hook nil
-  "*Hook called by `lilypond-mode'.")
+(defun lilypond-completion-at-point ()
+  "Complete the LilyPond keyword or identifier at point.
+For use in `completion-at-point-functions'."
+  (let* ((end (point))
+         (beg (save-excursion (skip-chars-backward "A-Za-z\\\\") (point))))
+    (when (< beg end)
+      (list beg
+            (save-excursion (skip-chars-forward "A-Za-z") (point))
+            (mapcar #'car lilypond--dictionary)))))
 
-(defvar lilypond-region-file-prefix "emacs-lily"
-  "File prefix for commands on buffer or region.")
-
-(defvar lilypond-master-file nil
-  "Master file that LilyPond will be run on.")
-
-;; FIXME: find ``\score'' in buffers / make settable?
-(defun lilypond-get-master-file ()
-  (or lilypond-master-file
-      (buffer-file-name)))
-
-(defvar lilypond-kick-xdvi nil
-  "If true, no simultaneous xdvi's are started, but reload signal is sent.")
-
-(defvar lilypond-command-history nil
-  "Command history list.")
-
-(defvar lilypond-regexp-alist
-  '(("\\([a-zA-Z]?:?[^:( \t\n]+\\)[:( \t]+\\([0-9]+\\)[:) \t]" 1 2))
-  "Regexp used to match LilyPond errors.  See `compilation-error-regexp-alist'.")
-
-(defvar lilypond-imenu nil
-  "A flag to tell whether lilypond-imenu is turned on.")
-(make-variable-buffer-local 'lilypond-imenu)
-
-(defcustom lilypond-include-path ".:/tmp"
-  "* LilyPond include path."
-  :type 'string
-  :group 'LilyPond)
-
-(defun lilypond-words-filename ()
-  "The file containing LilyPond \\keywords \\Identifiers and ReservedWords.
-Finds file lilypond-words.el from load-path."
-  (let ((fn nil)
-	(lp load-path)
-	(words-file "lilypond-words.el"))
-    (while (and (> (length lp) 0) (not fn))
-      (setq fn (concat (car lp) "/" words-file))
-      (if (not (file-readable-p fn))
-	  (progn (setq fn nil) (setq lp (cdr lp)))))
-    (if (not fn)
-	(progn (message "Warning: `lilypond-words.el' not found in `load-path'. See `lilypond-init.el'.")
-	       (sit-for 5 0)))
-    fn))
-
-(defun lilypond-add-dictionary-word (x)
-  "Contains all words: \\keywords \\Identifiers and ReservedWords."
-  (nconc '(("" . 1)) x))
-
-(if (> emacs-major-version 20)
-    (defun get-buffer-size (b) (buffer-size b))
-  (defun get-buffer-size (b)
-    (let (size (current-buffer (current-buffer)))
-      (set-buffer b)
-      (setq size (buffer-size))
-      (set-buffer current-buffer)
-      size
-    )))
-
-;; creates dictionary if empty
-(if (and (eq (length (lilypond-add-dictionary-word ())) 1)
-	 (not (eq (lilypond-words-filename) nil)))
-    (progn
-      (setq b (find-file-noselect (lilypond-words-filename) t t))
-      (setq m (set-marker (make-marker) 1 (get-buffer b)))
-      (setq i 1)
-      (while (> (get-buffer-size b) (marker-position m))
-	(setq i (+ i 1))
-	(setq copy (copy-alist (list (eval (symbol-name (read m))))))
-	(setcdr copy i)
-	(lilypond-add-dictionary-word (list copy)))
-      (kill-buffer b)))
+;;; Insert tag
 
 (defvar lilypond-insert-tag-current ""
-  "The last command selected from the lilypond-Insert -menu.")
+  "The last command selected from the LilyPond Insert tag menu.")
 
-(defconst lilypond-menu-keywords
-  (let ((wordlist '())
-	(co (all-completions "" (lilypond-add-dictionary-word ())))
-	(currword ""))
-    (progn
-      (while (> (length co) 0)
-	(setq currword (car co))
-	(if (string-equal "-" (car (setq co (cdr co))))
-	    (progn
-	      (cl-pushnew currword wordlist :test #'equal)
-	      (while (and (> (length co) 0)
-			  (not (string-equal "-" (car (setq co (cdr co))))))))))
-      (reverse wordlist)))
-  "Keywords inserted from lilypond-Insert-menu.")
-
-(defconst lilypond-keywords
-  (let ((wordlist '("\\score"))
-	(co (all-completions "" (lilypond-add-dictionary-word ())))
-	(currword ""))
-    (progn
-      (while (> (length co) 0)
-	(setq currword (car co))
-	(if (> (length currword) 1)
-	    (if (and (string-equal "\\" (substring currword 0 1))
-	             (string-match "[a-z-]+" currword)
-	    	     (= (match-beginning 0) 1)
-	    	     (= (match-end 0) (length currword))
-		     (not (string-equal "\\longa" currword))
-		     (not (string-equal "\\breve" currword))
-		     (not (string-equal "\\maxima" currword))
-		     (string-equal (downcase currword) currword))
-		(cl-pushnew currword wordlist :test #'equal)))
-	(if (string-equal "-" (car (setq co (cdr co))))
-	    (while (and (> (length co) 0)
-			(not (string-equal "-" (car (setq co (cdr co)))))))))
-      (reverse wordlist)))
-  "LilyPond \\keywords")
-
-(defconst lilypond-identifiers
-  (let ((wordlist '("\\voiceOne"))
-	(co (all-completions "" (lilypond-add-dictionary-word ()))))
-    (progn
-      (while (> (length co) 0)
-	(setq currword (car co))
-	(if (> (length currword) 1)
-	    (if (and (string-equal "\\" (substring currword 0 1))
-	             (string-match "[a-zA-Z-]+" currword)
-	    	     (= (match-beginning 0) 1)
-	    	     (= (match-end 0) (length currword))
-		     (not (string-equal (downcase currword) currword)))
-		(cl-pushnew currword wordlist :test #'equal)))
-	(if (string-equal "-" (car (setq co (cdr co))))
-	    (while (and (> (length co) 0)
-			(not (string-equal "-" (car (setq co (cdr co)))))))))
-      (reverse wordlist)))
-  "LilyPond \\Identifiers")
-
-(defconst lilypond-Capitalized-Reserved-Words
-  (let ((wordlist '("StaffContext"))
-	(co (all-completions "" (lilypond-add-dictionary-word ()))))
-    (progn
-      (while (> (length co) 0)
-	(setq currword (car co))
-	(if (> (length currword) 0)
-	    (if (and (string-match "[a-zA-Z_]+" currword)
-	    	     (= (match-beginning 0) 0)
-	    	     (= (match-end 0) (length currword))
-		     (not (string-equal (downcase currword) currword)))
-		(cl-pushnew currword wordlist :test #'equal)))
-	(if (string-equal "-" (car (setq co (cdr co))))
-	    (while (and (> (length co) 0)
-			(not (string-equal "-" (car (setq co (cdr co)))))))))
-      (reverse wordlist)))
-  "LilyPond ReservedWords")
-
-(defconst lilypond-non-capitalized-reserved-words
-  (let ((wordlist '("cessess"))
-	(co (all-completions "" (lilypond-add-dictionary-word ()))))
-    (progn
-      (while (> (length co) 0)
-	(setq currword (car co))
-	(if (> (length currword) 0)
-	    (if (and (string-match "[a-z]+" currword)
-	    	     (= (match-beginning 0) 0)
-	    	     (= (match-end 0) (length currword))
-		     (string-equal (downcase currword) currword))
-		(cl-pushnew currword wordlist :test #'equal)))
-	(if (string-equal "-" (car (setq co (cdr co))))
-	    (while (and (> (length co) 0)
-			(not (string-equal "-" (car (setq co (cdr co)))))))))
-      (reverse wordlist)))
-  "LilyPond notenames")
-
-(defun lilypond-check-files (derived originals extensions)
-  "Check that DERIVED is newer than any of the ORIGINALS.
-Try each original with each member of EXTENSIONS, in all directories
-in lilypond-include-path."
-  (let ((found nil)
-	(regexp (concat "\\`\\("
-			(mapconcat (function (lambda (dir)
-				      (regexp-quote (expand-file-name dir))))
-				   lilypond-include-path "\\|")
-			"\\).*\\("
-			(mapconcat 'regexp-quote originals "\\|")
-			"\\)\\.\\("
-			(mapconcat 'regexp-quote extensions "\\|")
-			"\\)\\'"))
-	(buffers (buffer-list)))
-    (while buffers
-      (let* ((buffer (car buffers))
-	     (name (buffer-file-name buffer)))
-	(setq buffers (cdr buffers))
-	(if (and name (string-match regexp name))
-	    (progn
-	      (and (buffer-modified-p buffer)
-		   (or (not lilypond-save-query)
-		       (y-or-n-p (concat "Save file "
-					 (buffer-file-name buffer)
-					 "? ")))
-		   (save-excursion (set-buffer buffer) (save-buffer)))
-	      (if (file-newer-than-file-p name derived)
-		  (setq found t))))))
-    found))
-
-(defun lilypond-running ()
-  "Check the currently running LilyPond compiling jobs."
-  (let ((process-names (list "lilypond" "tex" "2ps" "2midi"
-			     "book" "latex"))
-	(running nil))
-    (while (setq process-name (pop process-names))
-      (setq process (get-process process-name))
-      (if (and process
-	       (eq (process-status process) 'run))
-	  (push process-name running)))
-    running)) ; return the running jobs
-
-(defun lilypond-midi-running ()
-  "Check the currently running Midi processes."
-  (let ((process-names (list "midi" "midiall"))
-	(running nil))
-    (while (setq process-name (pop process-names))
-      (setq process (get-process process-name))
-      (if (and process
-	       (eq (process-status process) 'run))
-	  (push process-name running)))
-    running)) ; return the running jobs
-
-(defun lilypond-kill-jobs ()
-  "Kill the currently running LilyPond compiling jobs."
+(defun lilypond-insert-tag-current (&optional word)
+  "Insert the current tag, first making WORD the current tag if given."
   (interactive)
-  (let ((process-names (lilypond-running))
-	(killed nil))
-    (while (setq process-name (pop process-names))
-      (quit-process (get-process process-name) t)
-      (push process-name killed))
-    killed)) ; return the killed jobs
+  (when word
+    (setq lilypond-insert-tag-current word))
+  (if (member lilypond-insert-tag-current lilypond-menu-keywords)
+      (lilypond-insert-tag)
+    (message "No tag was selected from the LilyPond > Insert tag menu.")))
 
-(defun lilypond-kill-midi ()
-  "Kill the currently running midi processes."
-  (let ((process-names (lilypond-midi-running))
-	(killed nil))
-    (while (setq process-name (pop process-names))
-      (quit-process (get-process process-name) t)
-      (push process-name killed))
-    killed)) ; return the killed jobs
-
-;; URG, should only run lilypond-compile for LilyPond
-;; not for tex,xdvi (lilypond?)
-(defun lilypond-compile-file (command name)
-  ;; We maybe should know what we run here (Lily, lilypond, tex)
-  ;; and adjust our error-matching regex ?
-  (compilation-start
-   (if (eq lilypond-command-current 'lilypond-command-master)
-       command
-     ;; use temporary directory for Commands on Buffer/Region
-     ;; hm.. the directory is set twice, first to default-dir
-     (concat "cd " (lilypond-temp-directory) "; " command))))
-
-;; do we still need this, now that we're using compilation-start?
-(defun lilypond-save-buffer ()
-  "Save buffer and set default command for compiling."
+(defun lilypond-insert-tag ()
+  "Insert the template of the current tag.
+The templates are defined in lilypond-words.el.  If the region is active
+the tag is put around it.  Template tokens: `%' asks for arguments, `_'
+marks where the text after the region goes, `\\?' and `\\!' start and end
+a part that is asked about before inserting, `\\n' is a newline."
   (interactive)
-  (if (buffer-modified-p)
-      (progn (save-buffer)
-	     (setq lilypond-command-next lilypond-command-default))))
-
-;;; return (dir base ext)
-(defun split-file-name (name)
-  (let* ((i (string-match "[^/]*$" name))
-	 (dir (if (> i 0) (substring name 0 i) "./"))
-	 (file (substring name i (length name)))
-	 (i (string-match "[^.]*$" file)))
-    (if (and
-	 (> i 0)
-	 (< i (length file)))
-	(list dir (substring file 0 (- i 1)) (substring file i (length file)))
-      (list dir file ""))))
-
-
-;; Should check whether in command-alist?
-(defcustom lilypond-command-default "LilyPond"
-  "Default command. Must identify a member of lilypond-command-alist."
-
-  :group 'LilyPond
-  :type 'string)
-;;;(make-variable-buffer-local 'lilypond-command-last)
-
-(defvar lilypond-command-next lilypond-command-default)
-
-(defvar lilypond-command-current 'lilypond-command-master)
-;;;(make-variable-buffer-local 'lilypond-command-master)
-
-
-;; If non-nil, lilypond-command-query will return the value of this
-;; variable instead of querying the user.
-(defvar lilypond-command-force nil)
-
-(defcustom lilypond-lilypond-command "lilypond"
-  "Command used to compile LY files."
-  :group 'LilyPond
-  :type 'string)
-
-(defcustom lilypond-ps-command "gv --watch"
-  "Command used to display PS files."
-
-  :group 'LilyPond
-  :type 'string)
-
-(defcustom lilypond-pdf-command "xpdf"
-  "Command used to display PDF files."
-
-  :group 'LilyPond
-  :type 'string)
-
-(defcustom lilypond-midi-command "timidity"
-  "Command used to play MIDI files."
-
-  :group 'LilyPond
-  :type 'string)
-
-(defcustom lilypond-all-midi-command "timidity -ia"
-  "Command used to play MIDI files."
-
-  :group 'LilyPond
-  :type 'string)
-
-(defun lilypond-command-current-midi ()
-  "Play midi corresponding to the current document."
-  (interactive)
-  (lilypond-command (lilypond-command-menu "Midi") 'lilypond-get-master-file))
-
-(defun lilypond-command-all-midi ()
-  "Play midi corresponding to the current document."
-  (interactive)
-  (lilypond-command (lilypond-command-menu "MidiAll") 'lilypond-get-master-file))
-
-(defun count-matches-as-number (re)
-  "Count-matches in emacs 22 backwards-incompatibly returns a number"
-  (let ((result (count-matches re)))
-    (if (stringp result)
-	(string-to-number result)
-      result)))
-
-(defun count-rexp (start end rexp)
-  "Print number of found regular expressions in the region."
-  (interactive "r")
-  (save-excursion
-    (save-restriction
-      (narrow-to-region start end)
-      (goto-char (point-min))
-      (count-matches-as-number rexp))))
-
-(defun count-midi-words ()
-  "Check number of midi-scores before the curser."
-  (if (eq lilypond-command-current 'lilypond-command-region)
-      (count-rexp (mark t) (point) "\\\\midi")
-    (count-rexp (point-min) (point-max) "\\\\midi")))
-
-(defun count-midi-words-backwards ()
-  "Check number of midi-scores before the curser."
-  (if (eq lilypond-command-current 'lilypond-command-region)
-      (count-rexp (mark t) (point) "\\\\midi")
-    (count-rexp (point-min) (point) "\\\\midi")))
-
-(defun lilypond-string-current-midi ()
-  "Check the midi file of the following midi-score in the current document."
-  (let ((fnameprefix (if (eq lilypond-command-current 'lilypond-command-master)
-			 (substring (lilypond-get-master-file) 0 -3); suppose ".ly"
-		       lilypond-region-file-prefix))
-	(allcount (count-midi-words))
-	(count (count-midi-words-backwards)))
-    (concat  fnameprefix
-	     (if (and (> allcount 1) (> count 0)) ; not first score
-		 (if (eq count allcount)          ; last score
-		     (concat "-" (number-to-string (+ count -1)))
-		   (concat "-" (number-to-string count))))
-	     ".midi")))
-
-(defun lilypond-string-all-midi ()
-  "Return the midi files of the current document in ascending order."
-  (let ((fnameprefix (if (eq lilypond-command-current 'lilypond-command-master)
-			 (substring (lilypond-get-master-file) 0 -3); suppose ".ly"
-		       lilypond-region-file-prefix))
-	(allcount (count-midi-words)))
-    (concat (if (> allcount 0)  ; at least one midi-score
-		(concat fnameprefix ".midi "))
-	    (if (> allcount 1)  ; more than one midi-score
-		(concat fnameprefix "-[1-9].midi "))
-	    (if (> allcount 9)  ; etc.
-		(concat fnameprefix "-[1-9][0-9].midi"))
-	    (if (> allcount 99) ; not first score
-		(concat fnameprefix "-[1-9][0-9][0-9].midi")))))
-
-;; This is the major configuration variable.
-(defcustom lilypond-command-alist
-  ;; Should expand this to include possible keyboard shortcuts which
-  ;; could then be mapped to define-key and menu.
-  '(
-    ("LilyPond" . ((lilypond-lilypond-command " %s") "%s" "%l" "View"))
-    ("2PS" . ((lilypond-lilypond-command " -f ps %s") "%s" "%p" "ViewPS"))
-    ("Book" . ("lilypond-book %x" "%x" "%l" "LaTeX"))
-    ("LaTeX" . ("latex '\\nonstopmode\\input %l'" "%l" "%d" "ViewDVI"))
-
-    ;; refreshes when kicked USR1
-    ("View" . ((lilypond-pdf-command " %f")))
-    ("ViewPDF" . ((lilypond-pdf-command " %f")))
-    ("ViewPS" . ((lilypond-ps-command " %p")))
-
-    ;; The following are refreshed in lilypond-command:
-    ;; - current-midi depends on cursor position and
-    ("Midi" . ("")) ;
-    ;; - all-midi depends on number of midi-score.
-    ("MidiAll" . (""))
-    )
-
-  "AList of commands to execute on the current document.
-
-The key is the name of the command as it will be presented to the
-user, the value is a cons of the command string handed to the shell
-after being expanded, and the next command to be executed upon
-success.  The expansion is done using the information found in
-lilypond-expand-list.
-"
-  :group 'LilyPond
-  :type '(repeat (cons :tag "Command Item"
-		       (string :tag "Key")
-		       (cons :tag "How"
-			(string :tag "Command")
-			(string :tag "Next Key")))))
-
-;; drop this?
-(defcustom lilypond-file-extension ".ly"
-  "*File extension used in LilyPond sources."
-  :group 'LilyPond
-  :type 'string)
-
-
-(defcustom lilypond-expand-alist
-  '(
-    ("%s" . ".ly")
-    ("%t" . ".tex")
-    ("%d" . ".dvi")
-    ("%f" . ".pdf")
-    ("%p" . ".ps")
-    ("%l" . ".tex")
-    ("%x" . ".tely")
-    ("%m" . ".midi")
-    )
-
-  "Alist of expansion strings for LilyPond command names."
-  :group 'LilyPond
-  :type '(repeat (cons :tag "Alist item"
-		  (string :tag "Symbol")
-		  (string :tag "Expansion"))))
-
-
-(defcustom lilypond-command-Show "View"
-  "*The default command to show (view or print) a LilyPond file.
-Must be the car of an entry in `lilypond-command-alist'."
-  :group 'LilyPond
-  :type 'string)
-  (make-variable-buffer-local 'lilypond-command-Show)
-
-(defcustom lilypond-command-Print "Print"
-  "The name of the Print entry in lilypond-command-Print."
-  :group 'LilyPond
-  :type 'string)
-
-(defun lilypond-find-required-command (command file)
-  "Find the first command in the chain that is needed to run
- (input file is newer than the output file)"
-  (let* ((entry (cdr (assoc command lilypond-command-alist)))
-	(next-command (nth 3 entry)))
-    (if (null next-command)
-	command
-      (let* ((src-string (nth 1 entry))
-	    (input (lilypond-command-expand src-string file))
-	    (output (lilypond-command-expand (nth 2 entry) file)))
-	(if (or (file-newer-than-file-p input output)
-		(and (equal "%s" src-string)
-		     (not (equal (buffer-name) file))
-		     (file-newer-than-file-p (buffer-name)
-					     output)))
-	    command
-	  (lilypond-find-required-command next-command file))))))
-
-(defun lilypond-command-query (name)
-  "Query the user for what LilyPond command to use."
-  (cond ((string-equal name lilypond-region-file-prefix)
-	 (lilypond-check-files (concat name ".tex")
-			       (list name)
-			       (list lilypond-file-extension)))
-	((verify-visited-file-modtime (current-buffer))
-	 (and (buffer-modified-p)
-	      (y-or-n-p "Save buffer before next command? ")
-	      (lilypond-save-buffer)))
-	((y-or-n-p "The command will be invoked to an already saved buffer. Revert it? ")
-	 (revert-buffer t t)))
-
-  (let* ((default (lilypond-find-required-command lilypond-command-next name))
-	 (completion-ignore-case t)
-	 (answer (or lilypond-command-force
-		     (completing-read
-		      (concat "Command: (default " default ") ")
-		      lilypond-command-alist nil t nil 'lilypond-command-history))))
-
-    ;; If the answer is "LilyPond" it will not be expanded to "LilyPond"
-    (let ((answer (car-safe (assoc answer lilypond-command-alist))))
-      (if (and answer
-	       (not (string-equal answer "")))
-	  answer
-	default))))
-
-(defun lilypond-command-master ()
-  "Run command on the current document."
-  (interactive)
-  (lilypond-command-select-master)
-  (lilypond-command (lilypond-command-query (lilypond-get-master-file))
-		    'lilypond-get-master-file))
-
-(defun lilypond-command-lilypond ()
-  "Run lilypond for the current document."
-  (interactive)
-  (lilypond-command (lilypond-command-menu "LilyPond") 'lilypond-get-master-file)
-)
-
-(defun lilypond-command-formatps ()
-  "Format the ps output of the current document."
-  (interactive)
-  (lilypond-command (lilypond-command-menu "2PS") 'lilypond-get-master-file)
-)
-
-(defun lilypond-command-formatmidi ()
-  "Format the midi output of the current document."
-  (interactive)
-  (lilypond-command (lilypond-command-menu "2Midi") 'lilypond-get-master-file))
-
-(defun lilypond-command-view ()
-  "View the output of current document."
-  (interactive)
-  (lilypond-command-viewpdf))
-
-(defun lilypond-command-viewpdf ()
-  "View the ps output of current document."
-  (interactive)
-  (lilypond-command (lilypond-command-menu "ViewPDF") 'lilypond-get-master-file))
-
-(defun lilypond-command-viewps ()
-  "View the ps output of current document."
-  (interactive)
-  (lilypond-command (lilypond-command-menu "ViewPS") 'lilypond-get-master-file))
-
-;; FIXME, this is broken
-(defun lilypond-region-file (begin end)
-  (let (
-	;; (dir "./")
- 	(dir (lilypond-temp-directory))
-	(base lilypond-region-file-prefix)
-	(ext lilypond-file-extension))
-    (concat dir base ext)))
-
-;;; Commands on Region work if there is an appropriate '\score'.
-(defun lilypond-command-region (begin end)
-  "Run LilyPond on the current region."
-  (interactive "r")
-  (if (or (> begin (point-min)) (< end (point-max)))
-      (lilypond-command-select-region))
-  (write-region begin end (lilypond-region-file begin end) nil 'nomsg)
-  (lilypond-command (lilypond-command-query
-		     (lilypond-region-file begin end))
-		    (lambda () (lilypond-region-file begin end)))
-  ;; Region may deactivate even if buffer was intact, reactivate?
-  ;; Currently, also deactived regions are used.
-  )
-
-(defun lilypond-command-buffer ()
-  "Run LilyPond on buffer."
-  (interactive)
-  (lilypond-command-select-buffer)
-  (lilypond-command-region (point-min) (point-max)))
-
-(defun lilypond-command-expand (arg file)
-  (cond
-   ((listp arg)
-    (mapconcat (lambda (arg) (lilypond-command-expand arg file))
-	       arg
-	       ""))
-   ((and (symbolp arg) (boundp arg)
-	 ;; Avoid self-quoting symbols
-	 (not (eq (symbol-value arg) arg)))
-    (lilypond-command-expand (symbol-value arg) file))
-   ((stringp arg)
-    (let ((case-fold-search nil))
-      (if (string-match "%" arg)
-	  (let* ((b (match-beginning 0))
-		 (e (+ b 2))
-		 (l (split-file-name file))
-		 (dir (car l))
-		 (base (cadr l)))
-	    (concat (substring arg 0 b)
-		    (shell-quote-argument (concat dir base))
-		    (lilypond-command-expand
-		     (concat
-		      (let ((entry (assoc (substring arg b e)
-					  lilypond-expand-alist)))
-			(if entry (cdr entry) ""))
-		      (substring arg e))
-		     file)))
-	arg)))
-   (t (error "Bad expansion `%S'" arg))))
-
-(defun lilypond-shell-process (name buffer command)
-  (let ((old (current-buffer)))
-    (switch-to-buffer-other-window buffer)
-    ;; If we empty the buffer don't see messages scroll by.
-    ;; (erase-buffer)
-
-    (start-process-shell-command name buffer command)
-    (switch-to-buffer-other-window old)))
-
-
-(defun lilypond-command (name file)
-  "Run command NAME on the file you get by calling FILE.
-
-FILE is a function return a file name.  It has one optional argument,
-the extension to use on the file.
-
-Use the information in lilypond-command-alist to determine how to run the
-command."
-
-  (let ((entry (assoc name lilypond-command-alist)))
-    (if entry
-	(let ((command (lilypond-command-expand (cadr entry)
-						(apply file nil)))
-	      (jobs nil)
-	      (job-string "no jobs"))
-	  (if (member name (list "View" "ViewPS"))
-	      ;; is USR1 a right signal for viewps?
-	      (let ((buffer-xdvi (get-buffer-create (concat "*" name "*"))))
-		;; what if XEDITOR is set to gedit or so, should we steal it?
-		(if (not (getenv "XEDITOR"))
-		    (setenv "XEDITOR" "emacsclient --no-wait +%l:%c %f"))
-		(if lilypond-kick-xdvi
-		  (let ((process-xdvi (get-buffer-process buffer-xdvi)))
-		    (if process-xdvi
-			(signal-process (process-id process-xdvi) 'SIGUSR1)
-		      (lilypond-shell-process name buffer-xdvi command)))
-		  (lilypond-shell-process name buffer-xdvi command)))
-	    (progn
-	      (if (string-equal name "Midi")
-		  (progn
-		    (setq command (concat lilypond-midi-command " \"" (lilypond-string-current-midi) "\""))
-		    (if (lilypond-kill-midi)
-			(setq job-string nil)))) ; either stop or start playing
-	      (if (string-equal name "MidiAll")
-		  (progn
-		    (setq command (concat lilypond-all-midi-command " " (lilypond-string-all-midi)))
-		    (lilypond-kill-midi))) ; stop and start playing
-	      (if (and (member name (list "Midi" "MidiAll")) job-string)
-		  (if (file-newer-than-file-p
-		       (lilypond-get-master-file)
-		       (concat (substring (lilypond-get-master-file) 0 -3) ".midi"))
-		      (if (y-or-n-p "Midi older than source. Reformat midi?")
-			  (progn
-			    (lilypond-command-formatmidi)
-			    (while (lilypond-running)
-			      (message "Starts playing midi once it is built.")
-			      (sit-for 0 100))))))
-	      (if (member name (list "LilyPond" "TeX" "2Midi" "2PS"
-				     "Book" "LaTeX"))
-		  (if (setq jobs (lilypond-running))
-		      (progn
-			(setq job-string "Process") ; could also suggest compiling after process has ended
-			(while jobs
-			  (setq job-string (concat job-string " \"" (pop jobs) "\"")))
-			(setq job-string (concat job-string " is already running; kill it to proceed "))
-			(if (y-or-n-p job-string)
-			    (progn
-			      (setq job-string "no jobs")
-			      (lilypond-kill-jobs)
-			      (while (lilypond-running)
-				(sit-for 0 100)))
-			  (setq job-string nil)))))
-
-	      (setq lilypond-command-next
-		    (let* ((entry (assoc name lilypond-command-alist))
-			   (next-command (nth 3 (cdr entry))))
-		      (or next-command
-			  lilypond-command-default)))
-
-	      (if (string-equal job-string "no jobs")
-		  (lilypond-compile-file command name))))))))
-
-(defun lilypond-mark-active ()
-  "Check if there is an active mark."
-  (and transient-mark-mode
-       (if (string-match "XEmacs\\|Lucid" emacs-version) (mark) mark-active)))
-
-(defun lilypond-temp-directory ()
-  "Temporary file directory for Commands on Region."
-  (interactive)
-  (if (string-match "XEmacs\\|Lucid" emacs-version)
-      (concat (temp-directory) "/")
-    temporary-file-directory))
-
-;;; Keymap
-
-(defvar lilypond-mode-map ()
-  "Keymap used in `lilypond-mode' buffers.")
-
-;; Note:  if you make changes to the map, you must do
-;;    M-x set-variable lilypond-mode-map nil
-;;    M-x eval-buffer
-;;    M-x lilypond-mode
-;; to let the changest take effect
-
-(if lilypond-mode-map
-    ()
-  (setq lilypond-mode-map (make-sparse-keymap))
-  ;; Put keys to lilypond-command-alist and fetch them from there somehow.
-  (define-key lilypond-mode-map "\C-c\C-l" 'lilypond-command-lilypond)
-  (define-key lilypond-mode-map "\C-c\C-r" 'lilypond-command-region)
-  (define-key lilypond-mode-map "\C-c\C-b" 'lilypond-command-buffer)
-  (define-key lilypond-mode-map "\C-c\C-k" 'lilypond-kill-jobs)
-  (define-key lilypond-mode-map "\C-c\C-c" 'lilypond-command-master)
-  (define-key lilypond-mode-map "\C-cm" 'lilypond-command-formatmidi)
-  (define-key lilypond-mode-map "\C-c\C-f" 'lilypond-command-formatps)
-  (define-key lilypond-mode-map "\C-c\C-s" 'lilypond-command-view)
-  (define-key lilypond-mode-map "\C-c\C-p" 'lilypond-command-viewps)
-  (define-key lilypond-mode-map [(control c) return] 'lilypond-command-current-midi)
-  (define-key lilypond-mode-map [(control c) (control return)] 'lilypond-command-all-midi)
-  (define-key lilypond-mode-map "\C-x\C-s" 'lilypond-save-buffer)
-  (define-key lilypond-mode-map "\C-cb" 'lilypond-what-beat)
-  ;; Job control: compile and viewer are independent (lilypond-compile.el).
-  (define-key lilypond-mode-map "\C-c\C-l" 'lilypond-compile)
-  (define-key lilypond-mode-map "\C-c\C-v" 'lilypond-compile-and-view)
-  (define-key lilypond-mode-map "\C-c\C-s" 'lilypond-view)
-  (define-key lilypond-mode-map "\C-c\C-k" 'lilypond-kill-compile)
-  (define-key lilypond-mode-map "\C-cx" 'lilypond-set-executable)
-  (define-key lilypond-mode-map "\C-cf" 'font-lock-fontify-buffer)
-  (define-key lilypond-mode-map "\C-ci" 'lilypond-insert-tag-current)
-  ;; the following will should be overridden by LilyPond Quick Insert Mode
-  (define-key lilypond-mode-map "\C-cq" 'lilypond-quick-insert-mode)
-  (define-key lilypond-mode-map "\C-c;" 'lilypond-comment-region)
-  (define-key lilypond-mode-map ")" 'lilypond-electric-close-paren)
-  (define-key lilypond-mode-map ">" 'lilypond-electric-close-paren)
-  (define-key lilypond-mode-map "}" 'lilypond-electric-close-paren)
-  (define-key lilypond-mode-map "]" 'lilypond-electric-close-paren)
-  (define-key lilypond-mode-map "|" 'lilypond-electric-bar)
-  (if (string-match "XEmacs\\|Lucid" emacs-version)
-      (define-key lilypond-mode-map [iso-left-tab] 'lilypond-autocompletion)
-    (define-key lilypond-mode-map [(shift iso-lefttab)] 'lilypond-autocompletion))
-  (define-key lilypond-mode-map "\C-c\t" 'lilypond-info-index-search)
-  )
-
-;;; Menu Support
-
-;;; This mode was originally lilypond-quick-note-insert by Heikki Junes.
-;;; The original version has been junked since CVS-1.97,
-;;; in order to merge the efforts done by Nicolas Sceaux.
-;;; LilyPond Quick Insert Mode is a major mode, toggled by C-c q.
-(defun lilypond-quick-insert-mode ()
-  "Insert notes with fewer key strokes by using a simple keyboard piano."
-  (interactive)
-  (progn
-    (message "Invoke (C-c q) from keyboard. If you still see this message,") (sit-for 5 0)
-    (message "then you have not installed LilyPond Quick Insert Mode (lyqi).") (sit-for 5 0)
-    (message "Download lyqi from http://nicolas.sceaux.free.fr/lilypond/lyqi.html,") (sit-for 5 0)
-    (message "see installation instructions from lyqi's README -file.") (sit-for 5 0)
-    (message "You need also eieio (Enhanced Integration of Emacs Interpreted Objects).") (sit-for 5 0)
-    (message "Download eieio from http://cedet.sourceforge.net/eieio.shtml,") (sit-for 5 0)
-    (message "see installation instructions from eieio's INSTALL -file.") (sit-for 5 0)
-    (message "")
-    ))
-
-(defun lilypond-pre-word-search ()
-  "Fetch the alphabetic characters and \\ in front of the cursor."
-  (let ((pre "")
-	(prelen 0)
-	(ch (char-before (- (point) 0))))
-    (while (and ch (or (and (>= ch 65) (<= ch 90))  ; not bolp, A-Z
-		       (and (>= ch 97) (<= ch 122)) ; a-z
-		       (= ch 92)))                  ; \\
-      (setq pre (concat (char-to-string ch) pre))
-      (setq prelen (+ prelen 1))
-      (setq ch (char-before (- (point) prelen))))
-    pre))
-
-(defun lilypond-post-word-search ()
-  "Fetch the alphabetic characters behind the cursor."
-  (let ((post "")
-	(postlen 0)
-	(ch (char-after (+ (point) 0))))
-    (while (and ch (or (and (>= ch 65) (<= ch 90))    ; not eolp, A-Z
-		       (and (>= ch 97) (<= ch 122)))) ; a-z
-      (setq post (concat post (char-to-string ch)))
-      (setq postlen (+ postlen 1))
-      (setq ch (char-after (+ (point) postlen))))
-    post))
-
-(defun lilypond-autocompletion ()
-  "Show completions in mini-buffer for the given word."
-  (interactive)
-  (let ((pre (lilypond-pre-word-search))
-	(post (lilypond-post-word-search))
-	(compsstr ""))
-    ;; insert try-completion and show all-completions
-    (if (> (length pre) 0)
-	(progn
-	  (setq trycomp (try-completion pre (lilypond-add-dictionary-word ())))
-	  (if (char-or-string-p trycomp)
-	      (if (string-equal (concat pre post) trycomp)
-		  (goto-char (+ (point) (length post)))
-		(progn
-		  (delete-region (point) (+ (point) (length post)))
-		  (insert (substring trycomp (length pre) nil))))
-	    (progn
-	      (delete-region (point) (+ (point) (length post)))
-	      (font-lock-fontify-buffer))) ; only inserting fontifies
-
-	(setq complist (all-completions pre (lilypond-add-dictionary-word ())))
-	(while (> (length complist) 0)
-	  (setq compsstr (concat compsstr "\"" (car complist) "\" "))
-	  (setq complist (cdr complist)))
-	(message compsstr)
-	(sit-for 0 100)))))
+  (let* ((word lilypond-insert-tag-current)
+         (entry (assoc word lilypond--dictionary))
+         (distance (if (use-region-p)
+                       (- (region-end) (region-beginning))
+                     0))
+         (query nil)
+         (mark-pos nil))
+    (when entry
+      (when (use-region-p)
+        (goto-char (region-beginning)))
+      (insert word)
+      (dolist (token (nth 2 entry))
+        (cond
+         ((string-equal token "%")
+          (insert " " (read-string "Give Arguments: ")))
+         ((string-equal token "_")
+          (setq mark-pos (point))
+          (goto-char (+ mark-pos distance)))
+         ((string-equal token "\\?") (setq query t))
+         ((string-equal token "\\!") (setq query nil))
+         ((string-equal token "\\n")
+          (unless query
+            (lilypond-indent-line)
+            (insert "\n")
+            (lilypond-indent-line)))
+         ((string-equal token "{")
+          (unless query (insert " { ")))
+         ((string-equal token "}")
+          (unless query (insert " } ")))
+         ((not query) (insert token))
+         ((y-or-n-p (concat "Proceed with `" token "'? "))
+          (insert token)
+          (setq query nil))))
+      (when mark-pos
+        (goto-char mark-pos)))))
+
+;;; Info
 
 (defun lilypond-info ()
-  "Launch Info for lilypond."
+  "Launch Info for the LilyPond notation reference."
   (interactive)
   (info "lilypond-notation"))
 
 (defun lilypond-music-glossary-info ()
-  "Launch Info for music-glossary."
+  "Launch Info for the music glossary."
   (interactive)
   (info "music-glossary"))
 
 (defun lilypond-internals-info ()
-  "Launch Info for lilypond-internals."
+  "Launch Info for the LilyPond internals reference."
   (interactive)
   (info "lilypond-internals"))
 
 (defun lilypond-info-index-search ()
-  "In `*info*'-buffer, launch `info lilypond --index-search word-under-cursor'"
+  "Look up the word at point in the index of the LilyPond notation reference."
   (interactive)
-  (let ((str (concat (lilypond-pre-word-search) (lilypond-post-word-search))))
-    (if (and (> (length str) 0)
-	     (string-equal (substring str 0 1) "\\"))
-	(setq str (substring str 1 nil)))
+  (let ((str (save-excursion
+               (let ((beg (progn (skip-chars-backward "A-Za-z\\\\") (point))))
+                 (skip-chars-forward "\\\\")
+                 (skip-chars-forward "A-Za-z")
+                 (buffer-substring-no-properties
+                  (min (point) (max beg (point-min))) (point))))))
+    (when (string-prefix-p "\\" str)
+      (setq str (substring str 1)))
     (lilypond-info)
     (Info-index str)))
 
-(defun lilypond-insert-tag-current (&optional word)
-  "Set the current tag to be inserted."
-  (interactive)
-  (if word
-      (setq lilypond-insert-tag-current word))
-  (if (memq lilypond-insert-tag-current lilypond-menu-keywords)
-      (lilypond-insert-tag)
-    (message "No tag was selected from lilypond->Insert tag-menu.")))
+;;; Keymap and menu
 
-(defun lilypond-insert-tag ()
-  "Insert syntax for given tag. The definitions are in lilypond-words-filename."
-  (interactive)
-  (setq b (find-file-noselect (lilypond-words-filename) t t))
-  (let ((word lilypond-insert-tag-current)
-	(found nil)
-	(p nil)
-	(query nil)
-        (m (set-marker (make-marker) 1 (get-buffer b)))
-        (distance (if (lilypond-mark-active)
-		      (abs (- (mark-marker) (point-marker))) 0))
-       )
-   ;; find the place first
-   (if (lilypond-mark-active)
-       (goto-char (min (mark-marker) (point-marker))))
-   (while (and (not found) (> (get-buffer-size b) (marker-position m)))
-    (setq copy (car (copy-alist (list (eval (symbol-name (read m)))))))
-    (if (string-equal word copy) (setq found t)))
-   (if found (insert word))
-   (if (> (get-buffer-size b) (marker-position m))
-       (setq copy (car (copy-alist (list (eval (symbol-name (read m))))))))
-   (if (not (string-equal "-" copy))
-       (setq found nil))
-   (while (and found (> (get-buffer-size b) (marker-position m)))
-    ;; find next symbol
-    (setq copy (car (copy-alist (list (eval (symbol-name (read m)))))))
-    ;; check whether it is the word, or the word has been found
-    (cond
-     ((string-equal "-" copy) (setq found nil))
-     ((string-equal "%" copy) (insert " " (read-string "Give Arguments: ")))
-     ((string-equal "_" copy)
-      (progn
-       (setq p (point))
-       (goto-char (+ p distance))))
-     ((string-equal "\\?" copy) (setq query t))
-     ((string-equal "\\!" copy) (setq query nil))
-     ((string-equal "\\n" copy)
-      (if (not query)
-       (progn (lilypond-indent-line) (insert "\n") (lilypond-indent-line))))
-     ((string-equal "{" copy)
-      (if (not query)
-	  (progn (insert " { "))))
-     ((string-equal "}" copy)
-      (if (not query)
-       (progn (insert " } ") (setq query nil) )))
-     ((not query)
-      (insert copy))
-     (query
-      (if (y-or-n-p (concat "Proceed with `" copy "'? "))
-       (progn (insert copy) (setq query nil))))
-   ))
-   (if p (goto-char p))
-   (kill-buffer b))
-)
+(defvar lilypond-mode-map
+  (let ((map (make-sparse-keymap)))
+    (define-key map "\C-c\C-l" #'lilypond-compile)
+    (define-key map "\C-c\C-v" #'lilypond-compile-and-view)
+    (define-key map "\C-c\C-s" #'lilypond-view)
+    (define-key map "\C-c\C-k" #'lilypond-kill-compile)
+    (define-key map "\C-cx"    #'lilypond-set-executable)
+    (define-key map [(control c) return] #'lilypond-midi-play)
+    (define-key map [(control c) (control return)] #'lilypond-midi-play-all)
+    (define-key map "\C-cb" #'lilypond-what-beat)
+    (define-key map "\C-cf" #'font-lock-fontify-buffer)
+    (define-key map "\C-ci" #'lilypond-insert-tag-current)
+    (define-key map "\C-c;" #'lilypond-comment-region)
+    (define-key map "\C-c\t" #'lilypond-info-index-search)
+    (define-key map ")" #'lilypond-electric-close-paren)
+    (define-key map ">" #'lilypond-electric-close-paren)
+    (define-key map "}" #'lilypond-electric-close-paren)
+    (define-key map "]" #'lilypond-electric-close-paren)
+    (define-key map "|" #'lilypond-electric-bar)
+    (define-key map [backtab] #'completion-at-point)
+    map)
+  "Keymap used in `lilypond-mode' buffers.")
 
-(defun lilypond-command-menu-entry (entry)
-  ;; Return lilypond-command-alist ENTRY as a menu item.
-  (let ((name (car entry)))
-    (cond ((and (string-equal name lilypond-command-Print)
-		lilypond-printer-list)
-	   (let ((command lilypond-print-command)
-		 (lookup 1))
-	     (append (list lilypond-command-Print)
-		     (mapcar 'lilypond-command-menu-printer-entry
-			     lilypond-printer-list))))
-	  (t
-	   (vector name (list 'lilypond-command-menu name) t)))))
+(defun lilypond--insert-tag-menu ()
+  "Return the items of the Insert tag menu.
+A long list of tags is split into parts."
+  (let* ((words lilypond-menu-keywords)
+         (n (length words))
+         (items (mapcar (lambda (w)
+                          (vector w `(lilypond-insert-tag-current ,w)
+                                  :style 'radio
+                                  :selected `(equal lilypond-insert-tag-current ,w)))
+                        words)))
+    (if (<= n 12)
+        items
+      (let ((size (round (sqrt n))) parts)
+        (while items
+          (let* ((part (cl-subseq items 0 (min size (length items))))
+                 (first (aref (car part) 0))
+                 (last (aref (car (last part)) 0)))
+            (setq items (nthcdr size items))
+            (push (cons (concat (substring first 0 (min 7 (length first)))
+                                " ... "
+                                (substring last 0 (min 7 (length last))))
+                        part)
+                  parts)))
+        (nreverse parts)))))
 
-
-(easy-menu-define lilypond-command-menu
-  lilypond-mode-map
+(easy-menu-define lilypond-mode-menu lilypond-mode-map
   "Menu used in LilyPond mode."
-  (append '("Command")
-	  '(("Command on"
-	     [ "Master File" lilypond-command-select-master
-	       :keys "C-c C-c" :style radio
-	       :selected (eq lilypond-command-current 'lilypond-command-master) ]
-	     [ "Buffer" lilypond-command-select-buffer
-	       :keys "C-c C-b" :style radio
-	       :selected (eq lilypond-command-current 'lilypond-command-buffer) ]
-	     [ "Region" lilypond-command-select-region
-	       :keys "C-c C-r" :style radio
-	       :selected (eq lilypond-command-current 'lilypond-command-region) ]))
-;;;	  (let ((file 'lilypond-command-on-current))
-;;;	    (mapcar 'lilypond-command-menu-entry lilypond-command-alist))
-;;; Some kind of mapping which includes :keys might be more elegant
-;;; Put keys to lilypond-command-alist and fetch them from there somehow.
-	  '([ "LilyPond" lilypond-command-lilypond t])
-	  '([ "2PS" lilypond-command-formatps t])
-	  '([ "2Midi" lilypond-command-formatmidi t])
-	  '([ "Book" (lilypond-command (lilypond-command-menu "Book") 'lilypond-get-master-file) ])
-	  '([ "LaTeX" (lilypond-command (lilypond-command-menu "LaTeX") 'lilypond-get-master-file) ])
-	  '([ "Kill jobs" lilypond-kill-jobs t])
-	  '("-----")
-	  '([ "View" lilypond-command-view t])
-	  '([ "ViewPS" lilypond-command-viewps t])
-	  '("-----")
-	  '([ "Midi (toggle)" lilypond-command-current-midi t])
-	  '([ "Midi all" lilypond-command-all-midi t])
-	  ))
+  `("LilyPond"
+    ["Compile" lilypond-compile]
+    ["Compile and View" lilypond-compile-and-view]
+    ["View" lilypond-view]
+    ["Kill Compile" lilypond-kill-compile]
+    ["Set lilypond Program..." lilypond-set-executable]
+    "-----"
+    ["Play MIDI (toggle)" lilypond-midi-play]
+    ["Play All MIDI" lilypond-midi-play-all]
+    "-----"
+    ,(cons "Insert tag"
+           (append (list ["Previously selected" lilypond-insert-tag-current t]
+                         "-----")
+                   (lilypond--insert-tag-menu)))
+    ("Miscellaneous"
+     ["Complete" completion-at-point]
+     ["(Un)comment Region" lilypond-comment-region]
+     ["Refontify buffer" font-lock-fontify-buffer]
+     ["What beat" lilypond-what-beat]
+     ["Index menu" imenu-add-menubar-index])
+    ("Info"
+     ["LilyPond" lilypond-info]
+     ["LilyPond index-search" lilypond-info-index-search]
+     ["Music Glossary" lilypond-music-glossary-info]
+     ["LilyPond internals" lilypond-internals-info])))
 
-(defun lilypond-menu-keywords-item (arg)
-  "Make vector for lilypond-mode-keywords."
-  (vector arg (list 'lilypond-insert-tag-current arg) :style 'radio :selected (list 'eq 'lilypond-insert-tag-current arg)))
+;;; The mode
 
-(defun lilypond-menu-keywords ()
-  "Make Insert Tag menu.
-
-The Insert Tag -menu is split into parts if it is long enough."
-
-  (let ((li (mapcar 'lilypond-menu-keywords-item lilypond-menu-keywords))
-	(w (round (sqrt (length lilypond-menu-keywords))))
-	(split '())
-	(imin 0) imax lw rw)
-    (while (< imin (length lilypond-menu-keywords))
-      (setq imax (- (min (+ imin w) (length lilypond-menu-keywords)) 1))
-      (setq lw (nth imin lilypond-menu-keywords))
-      (setq rw (nth imax lilypond-menu-keywords))
-      (cl-pushnew
-         (let ((l (list (concat (substring lw 0 (min 7 (length lw)))
-				" ... "
-				(substring rw 0 (min 7 (length rw)))))))
-	   (while (<= imin imax)
-	     (cl-pushnew (nth imin li) l :test #'equal)
-	     (setq imin (1+ imin)))
-	   (reverse l))
-         split :test #'equal))
-    (if (> (length lilypond-menu-keywords) 12) (reverse split) li)))
-
-;;; lilypond-mode-menu should not be interactive, via "M-x lilypond-<Tab>"
-(easy-menu-define lilypond-mode-menu
-  lilypond-mode-map
-  "Menu used in LilyPond mode."
-  (append '("LilyPond")
-	  '(["Add index menu" lilypond-add-imenu-menu])
-	  (list (cons "Insert tag"
-                (cons ["Previously selected" lilypond-insert-tag-current t]
-                (cons "-----"
-		      (lilypond-menu-keywords)))))
-	  '(("Miscellaneous"
-	     ["Autocompletion"   lilypond-autocompletion t]
-	     ["(Un)comment Region" lilypond-comment-region t]
-	     ["Refontify buffer" font-lock-fontify-buffer t]
-	     "-----"
-	     ["Quick Insert Mode"  lilypond-quick-insert-mode :keys "C-c q"]
- 	     ))
-	  '(("Info"
-	     ["LilyPond" lilypond-info t]
-	     ["LilyPond index-search" lilypond-info-index-search t]
-	     ["Music Glossary" lilypond-music-glossary-info t]
-	     ["LilyPond internals" lilypond-internals-info t]
-	     ))
-	  ))
-
-(defconst lilypond-imenu-generic-re "^\\([a-zA-Z]+\\) *="
-  "Regexp matching Identifier definitions.")
+(defconst lilypond-imenu-generic-re
+  (concat "^\\([[:alpha:][:nonascii:]]+"
+          "\\(?:[-_][[:alpha:][:nonascii:]]+\\)*\\)[ \t]*=")
+  "Regexp matching definitions of identifiers.")
 
 (defvar lilypond-imenu-generic-expression
   (list (list nil lilypond-imenu-generic-re 1))
-  "Expression for imenu")
-
-(defun lilypond-command-select-master ()
-  (interactive)
-  (message "Next command will be on the master file")
-  (setq lilypond-command-current 'lilypond-command-master))
-
-(defun lilypond-command-select-buffer ()
-  (interactive)
-  (message "Next command will be on the buffer")
-  (setq lilypond-command-current 'lilypond-command-buffer))
-
-(defun lilypond-command-select-region ()
-  (interactive)
-  (message "Next command will be on the region")
-  (setq lilypond-command-current 'lilypond-command-region))
-
-(defun lilypond-command-menu (name)
-  ;; Execute lilypond-command-alist NAME from a menu.
-  (let ((lilypond-command-force name))
-    (if (eq lilypond-command-current 'lilypond-command-region)
-	(if (eq (mark t) nil)
-	    (progn (message "The mark is not set now") (sit-for 0 500))
-	  (progn (if (not (not (lilypond-mark-active)))
-		     (progn (message "Region is not active, using region between inactive mark and current point.") (sit-for 0 500)))
-		 (lilypond-command-region (mark t) (point))))
-      (funcall lilypond-command-current))))
-
-(defun lilypond-add-imenu-menu ()
-  (interactive)
-  "Add an imenu menu to the menubar."
-  (if (not lilypond-imenu)
-      (progn
-	(imenu-add-to-menubar "Index")
-	(redraw-frame (selected-frame))
-	(setq lilypond-imenu t))
-    (message "%s" "lilypond-imenu already exists.")))
-(put 'lilypond-add-imenu-menu 'menu-enable '(not lilypond-imenu))
+  "Expression for imenu.")
 
 (define-derived-mode lilypond-mode prog-mode "LilyPond"
   "Major mode for editing LilyPond music files.
 
-This mode knows about LilyPond keywords and line comments, not about
-indentation or block comments.  It features easy compilation, error
-finding and viewing of a LilyPond source buffer or region.
+Fontification, indentation and bracket matching understand music, lyrics,
+embedded Scheme (`#(...)', `$(...)') and music in Scheme (`#{ ... #}').
+Compiling, viewing the PDF and playing MIDI are separate commands, so
+recompiling does not disturb the viewer.
 
 \\{lilypond-mode-map}"
   (setq-local font-lock-defaults '(lilypond-font-lock-keywords))

@@ -27,8 +27,6 @@
 ;; Author: 1995-1996 Barry A. Warsaw
 ;;         1992-1994 Tim Peters
 ;; Created:       Feb 1992
-;; Version:       2.9.29
-;; Last Modified: 11NOV2006
 ;; Keywords: lilypond languages music notation
 
 ;; This started out as a cannabalised version of python-mode.el, by hwn
@@ -45,6 +43,7 @@
 
 (require 'scheme)
 (require 'lilypond-syntax)
+(require 'lilypond-dictionary)
 
 ;;; Context detection
 
@@ -280,14 +279,5 @@ like `define-public' or `my-func'."
                       '(scheme) 1 'font-lock-keyword-face t)
       (lilypond--rule "#[tf]\\>" '(scheme) 0 'font-lock-constant-face))))
   "Additional expressions to fontify in LilyPond mode.")
-
-;; define a mode-specific abbrev table for those who use such things
-(defvar lilypond-mode-abbrev-table nil
-  "Abbrev table in use in `lilypond-mode' buffers.")
-
-(define-abbrev-table 'lilypond-mode-abbrev-table nil)
-
-;; The syntax table and the context dependent syntax handling live in
-;; lilypond-syntax.el.
 
 (provide 'lilypond-font-lock)

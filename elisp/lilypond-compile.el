@@ -17,7 +17,7 @@
 
 ;;; Commentary:
 
-;; Compiling and viewing are two independent jobs:
+;; Compiling, viewing and playing MIDI are independent jobs:
 ;;
 ;;  - `lilypond-compile' runs lilypond through `compilation-start' in the
 ;;    buffer "*LilyPond*".  Recompiling replaces only the previous compile
@@ -39,9 +39,38 @@
 
 (require 'compile)
 
-(defvar lilypond-lilypond-command)       ; lilypond-mode.el
-(defvar lilypond-pdf-command)            ; lilypond-mode.el
-(declare-function lilypond-get-master-file "lilypond-mode")
+(defgroup LilyPond nil
+  "Major mode for editing LilyPond music scores."
+  :group 'languages)
+
+(defcustom lilypond-lilypond-command "lilypond"
+  "Program (and options) used to compile LilyPond files."
+  :group 'LilyPond
+  :type 'string)
+
+(defcustom lilypond-pdf-command "xpdf"
+  "Command used to display PDF files."
+  :group 'LilyPond
+  :type 'string)
+
+(defcustom lilypond-midi-command "timidity"
+  "Command used to play a MIDI file."
+  :group 'LilyPond
+  :type 'string)
+
+(defcustom lilypond-all-midi-command "timidity -ia"
+  "Command used to play several MIDI files in a row."
+  :group 'LilyPond
+  :type 'string)
+
+(defvar-local lilypond-master-file nil
+  "Master file that LilyPond is run on, or nil for the file of this buffer.")
+(put 'lilypond-master-file 'safe-local-variable #'stringp)
+
+(defun lilypond-get-master-file ()
+  "Return the file LilyPond is run on."
+  (or lilypond-master-file
+      (buffer-file-name)))
 
 (defvar-local lilypond-compile-executable nil
   "Program (and options) used by `lilypond-compile' in this buffer.
@@ -72,9 +101,7 @@ Use `SIGHUP' or `SIGUSR1' for viewers that reload on that signal."
   (concat (file-name-sans-extension source) ".pdf"))
 
 (defun lilypond--executable ()
-  (or lilypond-compile-executable
-      (and (boundp 'lilypond-lilypond-command) lilypond-lilypond-command)
-      "lilypond"))
+  (or lilypond-compile-executable lilypond-lilypond-command))
 
 (defun lilypond--compile (&optional view edit)
   (let ((source (or (lilypond-get-master-file)
@@ -126,8 +153,7 @@ command is remembered for this buffer."
 An empty string restores the default, `lilypond-lilypond-command'."
   (interactive
    (list (read-string (format "lilypond program (default %s): "
-                              (if (boundp 'lilypond-lilypond-command)
-                                  lilypond-lilypond-command "lilypond"))
+                              lilypond-lilypond-command)
                       lilypond-compile-executable)))
   (setq lilypond-compile-executable (if (string= command "") nil command))
   (setq lilypond-compile-command-override nil)
@@ -151,8 +177,7 @@ An empty string restores the default, `lilypond-lilypond-command'."
             (process-list)))
 
 (defun lilypond--start-viewer (pdf)
-  (let* ((cmd (concat (if (boundp 'lilypond-pdf-command) lilypond-pdf-command "xdg-open")
-                      " " (shell-quote-argument pdf)))
+  (let* ((cmd (concat lilypond-pdf-command " " (shell-quote-argument pdf)))
          (proc (start-process-shell-command
                 "lilypond-viewer" " *LilyPond viewer*" cmd)))
     (process-put proc 'lilypond-pdf pdf)
@@ -191,6 +216,77 @@ An empty string restores the default, `lilypond-lilypond-command'."
         (lilypond--start-viewer pdf))))))
 
 (add-hook 'compilation-finish-functions #'lilypond--after-compile)
+
+;;; MIDI
+
+(defun lilypond--midi-process ()
+  "Return the running MIDI player process, or nil."
+  (seq-find (lambda (p) (and (process-get p 'lilypond-midi) (process-live-p p)))
+            (process-list)))
+
+(defun lilypond--midi-stop ()
+  "Stop the MIDI player.  Return non-nil if one was running."
+  (let ((proc (lilypond--midi-process)))
+    (when proc
+      (interrupt-process proc)
+      t)))
+
+(defun lilypond--midi-start (command files)
+  (let ((proc (start-process-shell-command
+               "lilypond-midi" " *LilyPond MIDI*"
+               (concat command " "
+                       (mapconcat #'shell-quote-argument files " ")))))
+    (process-put proc 'lilypond-midi t)
+    (set-process-query-on-exit-flag proc nil)
+    proc))
+
+(defun lilypond--midi-base ()
+  (file-name-sans-extension
+   (expand-file-name (or (lilypond-get-master-file)
+                         (user-error "Buffer is not visiting a file")))))
+
+(defun lilypond--midi-file-at-point ()
+  "Return the MIDI file of the next \\midi block at or after point.
+LilyPond names the files BASE.midi, BASE-1.midi, BASE-2.midi, ... when
+a file has several \\midi blocks."
+  (let* ((all (how-many "\\\\midi" (point-min) (point-max)))
+         (before (how-many "\\\\midi" (point-min) (point)))
+         (index (min before (max 0 (1- all)))))
+    (concat (lilypond--midi-base)
+            (if (and (> all 1) (> index 0)) (format "-%d" index) "")
+            ".midi")))
+
+(defun lilypond--midi-check (file)
+  (unless (file-exists-p file)
+    (user-error "%s does not exist yet; compile first" file))
+  (let ((source (lilypond-get-master-file)))
+    (when (and source (file-newer-than-file-p source file))
+      (message "Warning: %s is older than the source" (file-name-nondirectory file)))))
+
+;;;###autoload
+(defun lilypond-midi-play ()
+  "Play the MIDI file of the score at point, or stop playing if it is playing."
+  (interactive)
+  (unless (lilypond--midi-stop)
+    (let ((file (lilypond--midi-file-at-point)))
+      (lilypond--midi-check file)
+      (lilypond--midi-start lilypond-midi-command (list file)))))
+
+;;;###autoload
+(defun lilypond-midi-play-all ()
+  "Play all MIDI files of the current file, one after the other."
+  (interactive)
+  (lilypond--midi-stop)
+  (let* ((base (lilypond--midi-base))
+         (numbered (sort (file-expand-wildcards (concat base "-[0-9]*.midi"))
+                         #'string-version-lessp))
+         (files (append (and (file-exists-p (concat base ".midi"))
+                             (list (concat base ".midi")))
+                        numbered)))
+    (unless files
+      (user-error "No MIDI files for %s; compile first" base))
+    (lilypond--midi-check (car files))
+    (lilypond--midi-start lilypond-all-midi-command files)))
 
 (provide 'lilypond-compile)
 ;;; lilypond-compile.el ends here

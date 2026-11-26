@@ -664,6 +664,16 @@ within the same vertical space.
 @end lilypond
 
 @item
+The @code{lilypond-mode} included in the repository has seen a
+massive overhaul and now does a much better job at indenting and
+highlighting both LilyPond code itself as well as integrated
+Scheme passages while maintaining high responsiveness.  Its job
+control allows keeping the previewer open while running new
+LilyPond jobs.  It has been tested on Emacs@tie{}29; it is
+expected that somewhat older versions will also work, depending on
+the quality of their @code{syntax-ppss} support.
+
+@item
 This is of interest for Scheme programmers writing grob callbacks:
 the pure part of an unpure-pure container no longer needs to take the
 range of columns as the arguments @var{start} and @var{end} after the
