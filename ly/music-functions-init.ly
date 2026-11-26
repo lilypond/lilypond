@@ -226,8 +226,9 @@ appendToTagMarkup =
 #(define-music-function (tag more music) (symbol? markup? ly:music?)
    (_i "Append @var{more} to every markup in @var{music} tagged with @var{tag}.")
    (apply-tag-operating-markup
-     (lambda (text) (make-append-to-tag-markup tag more text))
-     music))
+     make-append-to-tag-markup
+     music
+     tag more))
 
 applyContext =
 #(define-music-function (proc) (procedure?)
@@ -979,10 +980,9 @@ Each tag may be declared as a member of at most one tag group (defined with
 @code{\\tagGroup}).  If none of a @var{music} element's tags share a tag group
 with one of the specified @var{tags}, the element is retained.")
    (apply-tag-operating-markup
-     (lambda (text) (make-keep-with-tag-markup tags text))
-     (music-filter
-       (tags-keep-predicate tags)
-       music)))
+     make-keep-with-tag-markup
+     (music-filter (tags-keep-predicate tags) music)
+     tags))
 
 key =
 #(define-music-function (tonic pitch-alist)
@@ -2150,8 +2150,9 @@ pushToTagMarkup =
 #(define-music-function (tag more music) (symbol? markup? ly:music?)
    (_i "Prepend @var{more} to every markup in @var{music} tagged with @var{tag}.")
    (apply-tag-operating-markup
-     (lambda (text) (make-push-to-tag-markup tag more text))
-     music))
+     make-push-to-tag-markup
+     music
+     tag more))
 
 quoteDuring =
 #(define-music-function (what main-music) (string? ly:music?)
@@ -2221,10 +2222,9 @@ removeWithTag =
 
 @var{tags} may be either a single symbol or a list of symbols.")
     (apply-tag-operating-markup
-      (lambda (text) (make-remove-with-tag-markup tags text))
-      (music-filter
-        (tags-remove-predicate tags)
-        music)))
+      make-remove-with-tag-markup
+      (music-filter (tags-remove-predicate tags) music)
+      tags))
 
 replaceWithTag =
 #(define-music-function (tag replacement music) (symbol? ly:music? ly:music?)
@@ -2245,8 +2245,9 @@ replaceWithTagMarkup =
 All markup tagged with @var{tag} (including the tagging itself) gets
 replaced with @var{replacement}.")
     (apply-tag-operating-markup
-      (lambda (text) (make-replace-with-tag-markup tag replacement text))
-      music))
+      make-replace-with-tag-markup
+      music
+      tag replacement))
 
 resetRelativeOctave =
 #(define-music-function (pitch) (ly:pitch?)

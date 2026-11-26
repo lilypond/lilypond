@@ -125,14 +125,14 @@ when interpreting markups."
         ""))))
    (else "")))
 
-(define-public (apply-tag-operating-markup prop-val-modificator music)
-  "Apply @var{prop-val-modificator} to tag markup in @var{music}.
+(define-public (apply-tag-operating-markup prop-val-modificator music . extra-args)
+  "Apply @var{prop-val-modificator} with @var{extra-args} to tag markup in @var{music}.
 
 Iterate over @code{music} to find markups that use the @code{\\tag}-command.
 Markups are recognized in the music properties @code{text} and @code{value}
 of the iterated music objects.
 If the value of the property contains tag markups,
-the @code{prop-val-modificator} is applied to it
+the @code{prop-val-modificator} is applied to it prepended with @var{extra-args}
 and the modified value is updated accordingly."
   (define (detect-tag-markup-and-modify m prop)
     (let ((m-prop-val (ly:music-property m prop)))
@@ -148,7 +148,8 @@ and the modified value is updated accordingly."
               x)
             m-prop-val))
          (when tag-markup?
-           (ly:music-set-property! m prop (prop-val-modificator m-prop-val)))
+           (ly:music-set-property! m prop (apply prop-val-modificator
+                                                 (append extra-args (list m-prop-val)))))
          m))))
   (map-some-music
    (lambda (m)
