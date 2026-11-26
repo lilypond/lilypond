@@ -1830,30 +1830,27 @@ Like @code{\\score} but return a list of lines instead of a single markup."
   (define music (ly:score-music score))
   (set! music
         (fold
-         (lambda (keep-tags mus) #{ \keepWithTag #keep-tags #mus #})
+         (ly:parser-lookup 'keepWithTag)
          music
          tags-to-keep))
   (if (pair? tags-to-remove)
-      (set! music #{ \removeWithTag #tags-to-remove #music #}))
+      (set! music ((ly:parser-lookup 'removeWithTag) tags-to-remove music)))
   (set! music
         (apply-tag-additions
          tags-with-pushes-alist
          music
          fold-right
-         (lambda (tag addition mus)
-           #{ \pushToTagMarkup #tag #addition #mus #})))
+         (ly:parser-lookup 'pushToTagMarkup)))
   (set! music
         (apply-tag-additions
          tags-with-appends-alist
          music
          fold
-         (lambda (tag addition mus)
-           #{ \appendToTagMarkup #tag #addition #mus #})))
+         (ly:parser-lookup 'appendToTagMarkup)))
   (set! music
         (fold
-         (lambda (replace-tags mus) #{
-           \replaceWithTagMarkup #(car replace-tags) #(cdr replace-tags) #mus
-          #})
+         (lambda (replace-tags mus)
+           ((ly:parser-lookup 'replaceWithTagMarkup) (car replace-tags) (cdr replace-tags) mus))
          music
          tags-with-replacement-alist))
 
