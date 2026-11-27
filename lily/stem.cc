@@ -55,6 +55,7 @@
 #include "rhythmic-head.hh"
 #include "side-position-interface.hh"
 #include "staff-symbol-referencer.hh"
+#include "staff-symbol.hh"
 #include "stem-tremolo.hh"
 #include "warn.hh"
 
@@ -1251,14 +1252,67 @@ Stem::calc_stem_info (SCM smob)
             * staff_space * length_fraction)
          : 0.0);
 
-  Real minimum_length = std::max (minimum_free, height_of_my_trem)
-                        + height_of_my_beams
-                        /* stem only extends to center of beam */
-                        - 0.5 * beam_thickness;
+  /* No stem is printed between the note and the beam of a chord tremolo
+     between whole notes (or longer), so the free length that keeps a
+     printed stem visible is not needed (see Beam::calc_normal_stems).  */
+  bool notional = duration_log (me) <= 0;
+  Real notional_free = minimum_free;
+  Real ledger_free = 0.0;
+  if (notional)
+    {
+      SCM nmfl = ly_assoc_get (ly_symbol2scm ("notional-minimum-free-lengths"),
+                               details, SCM_EOL);
+      /* Only between two notes: a beam spanning more notes passes over the
+         heads in between, and needs the usual free length to keep clear of
+         them.  */
+      extract_grob_set (beam, "stems", beam_stems);
+      if (scm_is_pair (nmfl) && beam_stems.size () <= 2)
+        notional_free
+          = std::min (minimum_free,
+                      from_scm<double> (robust_list_ref (beam_count - 1, nmfl))
+                        * staff_space * length_fraction);
+      /* The beam reaches over the ledger lines of the note.  Measure the
+         free length from the ledger line nearest the staff instead of from
+         the note head, so that the beam keeps the same distance from it
+         whether the note is on that line, in the space beyond it, or
+         further out.  */
+      Grob *head = extremal_heads (me)[my_dir];
+      Grob *staff = Staff_symbol_referencer::get_staff_symbol (me);
+      if (head && staff)
+        {
+          int head_pos = static_cast<int> (
+            std::rint (Staff_symbol_referencer::get_position (head)));
+          for (Real ledger_pos : Staff_symbol::ledger_positions (
+                 staff, head_pos, dynamic_cast<Item *> (head)))
+            ledger_free
+              = std::max (ledger_free, (ledger_pos - head_pos) * my_dir * 0.5
+                                         * staff_space);
+        }
+      // Not limited by the minimum for printed stems: that would let the
+      // beam cross the ledger lines of notes far outside the staff.
+      minimum_free = notional_free + ledger_free;
+    }
+
+  auto stem_end = [&] (Real free) {
+    Real length = std::max (free, height_of_my_trem)
+                  + height_of_my_beams
+                  /* stem only extends to center of beam */
+                  - 0.5 * beam_thickness;
+    // Keep this order of additions: the beam quanting compares the result
+    // with ideal_y exactly (see shift_region_to_valid).
+    return (note_start + length) * my_dir;
+  };
 
   ideal_y *= my_dir;
-  Real minimum_y = note_start + minimum_length;
-  Real shortest_y = minimum_y * my_dir;
+  Real shortest_y = stem_end (minimum_free);
+
+  /* Keep the beam over notional stems as close to the note heads as a
+     beam may come; the ideal length of a printed stem would leave it
+     detached from the notes.  The ideal leaves out the clearance of the
+     ledger lines, so that the beam still follows the notes: the slope of
+     the ideal positions is the slope the beam quanting aims for.  */
+  if (notional)
+    ideal_y = stem_end (notional_free);
 
   return ly_list (to_scm (ideal_y), to_scm (shortest_y));
 }
@@ -1310,6 +1364,13 @@ List of stem lengths given beam multiplicity.
 @item beamed-minimum-free-lengths
 List of normal minimum free stem lengths (chord to beams) given beam
 multiplicity.
+@item notional-minimum-free-lengths
+List of minimum free lengths (chord to beams) given beam multiplicity, for
+the invisible stems of a chord tremolo between two whole notes or longer
+notes, where they are less than @code{beamed-extreme-minimum-free-lengths}.
+A tremolo over more notes uses @code{beamed-extreme-minimum-free-lengths},
+to keep clear of the note heads in between.  For a note outside the staff,
+the free length is measured from the ledger line nearest the staff.
 @item lengths
 Default stem lengths.  The list gives a length for each flag count.  If a
 list entry is a pair, it gives the stem length for the specific up and down

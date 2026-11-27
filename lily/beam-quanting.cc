@@ -264,6 +264,7 @@ Beam_scoring_problem::init_instance_variables (Grob *me, Drul_array<Real> ys,
   for (vsize i = 0; i < beams.size (); i++)
     {
       extract_grob_set (beams[i], "stems", stems);
+      extract_grob_set (beams[i], "normal-stems", normal_stems);
       extract_grob_set (beams[i], "covered-grobs", fake_collisions);
       std::vector<Grob *> collisions;
 
@@ -296,7 +297,11 @@ Beam_scoring_problem::init_instance_variables (Grob *me, Drul_array<Real> ys,
           Grob *s = stems[j];
           beam_multiplicity_.push_back (Stem::beam_multiplicity (stems[j]));
           head_positions_.push_back (Stem::head_positions (stems[j]));
-          is_normal_.push_back (Stem::is_normal_stem (stems[j]));
+          // The beam may count invisible stems as normal (see
+          // Beam::calc_normal_stems).
+          is_normal_.push_back (
+            std::find (normal_stems.begin (), normal_stems.end (), s)
+            != normal_stems.end ());
 
           Stem_info si (Stem::get_stem_info (s));
           si.scale (1 / staff_space_);

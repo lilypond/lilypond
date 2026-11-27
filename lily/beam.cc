@@ -174,6 +174,15 @@ Beam::calc_normal_stems (SCM smob)
         ga->push_back (stem);
     }
 
+  /* A chord tremolo between whole notes (or longer) has only invisible
+     stems.  Position its beam as if they were ordinary stems (the
+     "notional stems" of Gould, Behind Bars), so that it slopes and sits as
+     it would between half notes.  The stems stay invisible.  */
+  if (ga->empty () && from_scm (get_property (me, "gap-count"), 0))
+    for (auto *const stem : stems)
+      if (Stem::head_count (stem))
+        ga->push_back (stem);
+
   return val;
 }
 

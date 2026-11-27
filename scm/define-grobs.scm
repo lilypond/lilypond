@@ -3476,6 +3476,9 @@ lyrics.")))))
                     ;; The 'normal' minima
                     (beamed-minimum-free-lengths . (1.83 1.5 1.25))
                     ;;(beamed-minimum-free-lengths . (2.0 1.83 1.25))
+                    ;; Chord tremolos between whole notes, with no
+                    ;; printed stems
+                    (notional-minimum-free-lengths . (1.0 0.5))
                     ;; 3.5 (or 3 measured from note head) is standard length
                     ;; 32nd, 64th, ..., 1024th flagged stems should be longer
                     (lengths . (3.5 3.5 3.5 4.25 5.0 6.0 7.0 8.0 9.0))
