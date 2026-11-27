@@ -191,6 +191,9 @@ New_fingering_engraver::position_scripts (SCM orientations,
         Side_position_interface::add_support (scripts->at (i).script_, stem_);
         if (Grob *flag = unsmob<Grob> (get_object (stem_, "flag")))
           Side_position_interface::add_support (scripts->at (i).script_, flag);
+        if (Grob *tremolo = unsmob<Grob> (get_object (stem_, "tremolo-flag")))
+          Side_position_interface::add_support (scripts->at (i).script_,
+                                                tremolo);
       }
 
   /*

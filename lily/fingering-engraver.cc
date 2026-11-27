@@ -42,6 +42,7 @@ protected:
   void acknowledge_rhythmic_head (Grob_info);
   void acknowledge_stem (Grob_info);
   void acknowledge_flag (Grob_info);
+  void acknowledge_stem_tremolo (Grob_info);
   void acknowledge_note_column (Grob_info_t<Item>);
 
 private:
@@ -63,6 +64,15 @@ Fingering_engraver::acknowledge_stem (Grob_info inf)
 
 void
 Fingering_engraver::acknowledge_flag (Grob_info inf)
+{
+  for (vsize i = 0; i < fingerings_.size (); i++)
+    Side_position_interface::add_support (fingerings_[i], inf.grob ());
+}
+
+// A stem tremolo reaches beside the stem, where a fingering may be
+// (issue 6872).
+void
+Fingering_engraver::acknowledge_stem_tremolo (Grob_info inf)
 {
   for (vsize i = 0; i < fingerings_.size (); i++)
     Side_position_interface::add_support (fingerings_[i], inf.grob ());
@@ -144,6 +154,7 @@ Fingering_engraver::boot ()
   ADD_ACKNOWLEDGER (rhythmic_head);
   ADD_ACKNOWLEDGER (stem);
   ADD_ACKNOWLEDGER (flag);
+  ADD_ACKNOWLEDGER (stem_tremolo);
   ADD_ACKNOWLEDGER (note_column);
 }
 
