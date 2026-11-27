@@ -127,6 +127,23 @@ Dot_column::calc_positioning_done (SCM smob)
         stems.insert (stem);
     }
 
+  // before the `for (Grob *stem : stems)` loop; ss has been set by then
+  Real half_height = 0.0;
+  if (ss > 0)
+    for (Grob *d : dots)
+      if (d->is_live ())
+        {
+          Interval ext = d->extent (d, Y_AXIS);
+          if (!ext.is_empty ())
+            half_height = std::max (half_height, ext.length () / ss);
+        }
+
+  // Flags are inflated by the dots' half-height so that looking up the
+  // skyline at a dot's center amounts to testing whether the dot
+  // overlaps the flag.  The extra clearance (in staff positions, i.e.,
+  // half staff spaces) leaves visible space between dot and cusp.
+  const Real clearance = 0.15;
+
   for (Grob *stem : stems)
     {
       Grob *flag = Stem::flag (stem);
@@ -134,6 +151,7 @@ Dot_column::calc_positioning_done (SCM smob)
         {
           Grob *commony = stem->common_refpoint (flag, Y_AXIS);
           Interval y = flag->extent (commony, Y_AXIS) * (2 / ss);
+          y.widen (half_height + clearance);
           Interval x = flag->extent (commonx, X_AXIS);
 
           boxes.push_back (Box (x, y));
