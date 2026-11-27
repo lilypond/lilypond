@@ -750,6 +750,92 @@ Beam::get_beam_segments (Grob *me)
   return segments;
 }
 
+/* The beams of a chord tremolo between whole notes stop short of any
+   accidentals on the second note (see calc_beam_segments), because their
+   vertical position is not known when the segments are made.  Once it is,
+   extend them to where they would end without the accidentals, as long as
+   all of them keep clear of the accidentals all the way.  */
+static void
+extend_tremolo_beams_past_accidentals (Spanner *me,
+                                       std::vector<Beam_segment> *segments,
+                                       Grob *commonx, Real slope,
+                                       Interval span, Real mid_y,
+                                       Real beam_thickness, Real beam_dy)
+{
+  if (!from_scm (get_property (me, "gap-count"), 0))
+    return;
+  extract_grob_set (me, "stems", stems);
+  if (stems.size () < 2 || !Stem::is_invisible (stems.back ()))
+    return;
+  std::vector<Grob *> accs = Beam::get_accidentals (me);
+  extract_grob_set (stems.back (), "note-heads", heads);
+  if (accs.empty () || heads.empty ())
+    return;
+
+  // Where the beams end without accidentals: half the gap before the heads.
+  Real gap = from_scm<double> (get_property (me, "gap"), 0.0);
+  Real end = infinity_f;
+  for (auto *const head : heads)
+    {
+      // Omitted heads have no extent.
+      Interval ext = head->extent (commonx, X_AXIS);
+      if (!ext.is_empty ())
+        end = std::min (end, ext[LEFT]);
+    }
+  if (std::isinf (end))
+    return;
+  end -= gap / 2;
+
+  Real padding
+    = from_scm<double> (ly_assoc_get (ly_symbol2scm ("collision-padding"),
+                                      get_property (me, "details"), SCM_EOL),
+                        0.5);
+  Grob *commony = common_refpoint_of_array (accs, me, Y_AXIS);
+  Real my_y = me->relative_coordinate (commony, Y_AXIS);
+  // The padding is in staff spaces, scaled as in the beam quanting (see
+  // Beam_quant_parameters::fill).
+  Real length_fraction
+    = from_scm<double> (get_property (me, "length-fraction"), 1.0);
+  padding *= Staff_symbol_referencer::staff_space (me) * sqr (length_fraction);
+  // Only the segments between the last two stems end at the accidentals.
+  Real previous_stem_x
+    = stems[stems.size () - 2]->relative_coordinate (commonx, X_AXIS);
+
+  std::vector<Beam_segment *> shortened;
+  for (auto &seg : *segments)
+    {
+      Interval extension (seg.horizontal_[RIGHT], end);
+      if (seg.horizontal_[RIGHT] <= previous_stem_x
+          || extension.length () <= 0.0)
+        continue;
+      for (auto *const acc : accs)
+        {
+          // Measure the beam only where it passes the accidental, as the
+          // beam quanting does (see Beam_scoring_problem::add_collision);
+          // a sloping beam is higher or lower elsewhere.
+          Interval passing
+            = intersection (acc->extent (commonx, X_AXIS), extension);
+          if (passing.is_empty ())
+            continue;
+          Interval beam_y;
+          for (const auto d : {LEFT, RIGHT})
+            {
+              Real y = slope * (passing[d] - span.center ()) + mid_y
+                       + beam_dy * seg.vertical_count_;
+              beam_y.add_point (y - beam_thickness / 2);
+              beam_y.add_point (y + beam_thickness / 2);
+            }
+          beam_y.widen (padding);
+          Interval acc_y = acc->extent (commony, Y_AXIS) - my_y;
+          if (!intersection (acc_y, beam_y).is_empty ())
+            return;
+        }
+      shortened.push_back (&seg);
+    }
+  for (auto *const seg : shortened)
+    seg->horizontal_[RIGHT] = end;
+}
+
 MAKE_SCHEME_CALLBACK (Beam, print, "ly:beam::print", 1);
 SCM
 Beam::print (SCM grob)
@@ -795,6 +881,10 @@ Beam::print (SCM grob)
   Real beam_thickness = get_beam_thickness (me);
   Real beam_dy = get_beam_translation (me);
 
+  extend_tremolo_beams_past_accidentals (me, &segments, commonx, slope, span,
+                                         (pos.front () + pos.back ()) / 2,
+                                         beam_thickness, beam_dy);
+
   Direction feather_dir
     = from_scm<Direction> (get_property (me, "grow-direction"));
 
@@ -806,8 +896,22 @@ Beam::print (SCM grob)
     = (segments[0].vertical_count_ == 0 ? segments[0].vertical_count_
                                         : segments.back ().vertical_count_);
 
+  bool tremolo = from_scm (get_property (me, "gap-count"), 0);
+  bool warned_no_room = false;
   for (vsize i = 0; i < segments.size (); i++)
     {
+      /* A gapped segment can be left with no room at all, e.g. between a
+         whole note and a chord with many accidentals; it cannot be drawn.
+         Only chord tremolos have gapped segments; other beams are drawn as
+         they always were.  */
+      if (tremolo && segments[i].horizontal_.length () < blot)
+        {
+          if (!warned_no_room)
+            me->warning (_ ("no room for tremolo beam between the notes"));
+          warned_no_room = true;
+          continue;
+        }
+
       Real local_slope = slope;
       /*
         Makes local slope proportional to the ratio of the length of this beam
