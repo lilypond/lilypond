@@ -476,7 +476,6 @@ vertically.")))))
         ;;
         ;; todo: clean this up a bit: the list is getting
         ;; rather long.
-        (accidental-padding . 1.0)
         (auto-knee-gap . 5.5)
         (beam-segments . ,ly:beam::calc-beam-segments)
         (beam-thickness . 0.48) ; in staff-space

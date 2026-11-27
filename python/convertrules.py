@@ -5754,10 +5754,17 @@ pure_callbacks_without_range = [
     'trill-pitch-group::pure-height',
 ]
 
+remove_beam_accidental_padding_warning = _(r"""
+The Beam.accidental-padding property has been removed.  The beams of
+whole-note tremolos now keep half of Beam.gap from the accidentals at
+their end; adjust Beam.gap instead.
+""")
+
 @rule((2, 27, 6), r"""
 (ly:stem::pure-height grob start end) -> (ly:pure-apply ly:stem::pure-height grob start end)
 \breakAlignInsert -> \temporary \breakAlignInsert
 (ly:make-no-callback ...) -> ...
+Remove Beam.accidental-padding
 """)
 def conv(s):
     # Pure callbacks no longer take start and end arguments.  Calls with
@@ -5813,6 +5820,10 @@ def conv(s):
     s = re.sub(r"\(ly:make-no-callback\s+(" + matchscmarg + r")\)",
                r"\1", s)
 
+    if "accidental-padding" in s:
+        stderr_write(NOT_SMART % "Beam.accidental-padding")
+        stderr_write(remove_beam_accidental_padding_warning)
+        stderr_write(UPDATE_MANUALLY)
     return s
 
 @rule((2, 27, 7), r"\temporary -> \extra")

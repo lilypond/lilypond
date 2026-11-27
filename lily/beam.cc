@@ -1726,7 +1726,6 @@ their position and for extending them past accidentals.  If unset,
 
                /* properties */
                R"(
-accidental-padding
 annotation
 auto-knee-gap
 beamed-stem-shorten
