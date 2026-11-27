@@ -684,6 +684,33 @@ Beam::calc_x_positions (SCM smob)
         Interval (0.0, 0.0)));
     }
 
+  /* The beams of a chord tremolo are centered between its stems, and their
+     slope and position refer to the stems (notional ones for whole notes),
+     as for an ordinary beam.  If all of them are gapped, the drawn segments
+     are much shorter than that; quanting over so short a span would turn
+     the smallest change of slope into a large change of stem length.  */
+  if (from_scm (get_property (me, "gap-count"), 0))
+    {
+      extract_grob_set (me, "stems", stems);
+      if (!stems.empty ())
+        {
+          // The same reference point as in calc_beam_segments.
+          Grob *commonx = common_refpoint_of_array (stems, me, X_AXIS);
+          for (const auto d : {LEFT, RIGHT})
+            commonx = me->get_bound (d)->common_refpoint (commonx, X_AXIS);
+          Real lt = Staff_symbol_referencer::line_thickness (me);
+          for (const auto d : {LEFT, RIGHT})
+            {
+              Grob *stem = (d == LEFT) ? stems.front () : stems.back ();
+              Real width
+                = from_scm<double> (get_property (stem, "thickness"), 1.0)
+                  * lt;
+              x_positions.add_point (
+                stem->relative_coordinate (commonx, X_AXIS) + d * width / 2);
+            }
+        }
+    }
+
   // Case for beams without segments (i.e. uniting two skips with a beam)
   // TODO: should issue a warning?  warning likely issued downstream, but couldn't hurt...
   if (x_positions.is_empty ())
