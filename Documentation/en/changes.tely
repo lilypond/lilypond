@@ -459,6 +459,25 @@ Chord repetition now includes harmonics.
 }
 @end lilypond
 
+@item
+The beams of tremolos between whole notes are now sloped and
+positioned as they would be between half notes, using the
+@q{notional stems} described by Elaine Gould in @emph{Behind Bars}.
+They keep half of @code{Beam.gap} from the note heads, and are no
+longer shortened for accidentals on the second note if they are clear
+of them.  The property @code{Beam.accidental-padding} has been
+removed.  The beams of all chord tremolos keep less padding from
+accidentals than ordinary beams, set with the new @code{Beam.details}
+entry @code{tremolo-collision-padding}, so that an accidental does not
+move them a whole staff space further from the note heads.
+
+@lilypond[quote]
+{
+  \repeat tremolo 16 { c'32 g''32 }
+  \repeat tremolo 16 { a'32 cis''32 }
+}
+@end lilypond
+
 @end itemize
 
 @node Editorial annotation improvements
