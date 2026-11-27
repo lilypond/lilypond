@@ -399,33 +399,6 @@ Beam::get_accidentals (Grob *me)
   return accs;
 }
 
-Drul_array<Real>
-Beam::get_gaps (Grob *me, Grob *commonx)
-{
-  extract_grob_set (me, "stems", stems);
-  Real gap_length = from_scm<double> (get_property (me, "gap"), 0.0);
-  Drul_array<Real> gap_lengths (gap_length, gap_length);
-
-  if (!stems.empty () && (Stem::duration_log (stems[0])) <= 0)
-    {
-      std::vector<Grob *> accs = get_accidentals (me);
-
-      if (!accs.empty ())
-        {
-          Interval accs_ext = Axis_group_interface::relative_group_extent (
-            accs, commonx, X_AXIS);
-          if (!accs_ext.is_empty ())
-            {
-              Real accs_length = accs_ext.length ();
-              Real acc_padding
-                = from_scm (get_property (me, "accidental-padding"), 1.0);
-              gap_lengths[RIGHT] += accs_length + acc_padding;
-            }
-        }
-    }
-  return gap_lengths;
-}
-
 MAKE_SCHEME_CALLBACK (Beam, tremolo_springs_and_rods,
                       "ly:beam::tremolo-springs-and-rods", 1);
 SCM
@@ -468,7 +441,7 @@ Beam::calc_beam_segments (SCM smob)
     commonx = me->get_bound (d)->common_refpoint (commonx, X_AXIS);
 
   int gap_count = from_scm (get_property (me, "gap-count"), 0);
-  Drul_array<Real> gap_lengths = get_gaps (me, commonx);
+  Real gap_length = from_scm<double> (get_property (me, "gap"), 0.0);
 
   Position_stem_segments_map stem_segments;
   Real lt = Staff_symbol_referencer::line_thickness (me);
@@ -631,27 +604,44 @@ Beam::calc_beam_segments (SCM smob)
                   current.horizontal_[event_dir] += event_dir * seg.width_ / 2;
                   if (seg.gapped_)
                     {
-                      current.horizontal_[event_dir]
-                        -= event_dir * gap_lengths[event_dir];
-
-                      if (Stem::is_invisible (seg.stem_))
+                      extract_grob_set (seg.stem_, "note-heads", heads);
+                      if (Stem::is_invisible (seg.stem_) && !heads.empty ())
                         {
                           /*
-                            Need to do this in case of whole notes. We don't want the
-                            heads to collide with the beams.
-                           */
-                          extract_grob_set (seg.stem_, "note-heads", heads);
+                            For whole notes (and longer), keep half the gap
+                            from the note heads, and at the end of the beam
+                            from their accidentals.  Measuring from the
+                            invisible stem, as for visible ones, would leave
+                            the beam on the heads for small gaps and count the
+                            gap twice for gaps wider than a note head.
+                          */
+                          std::vector<Grob *> obstacles (heads.begin (),
+                                                         heads.end ());
+                          if (seg.stem_index_ + 1 == stems.size ())
+                            for (auto *const acc : get_accidentals (me))
+                              obstacles.push_back (acc);
 
-                          for (auto *const head : heads)
+                          Real edge = infinity_f;
+                          for (auto *const obstacle : obstacles)
+                            {
+                              // Omitted heads and accidentals have no extent.
+                              Interval ext
+                                = obstacle->extent (commonx, X_AXIS);
+                              if (!ext.is_empty ())
+                                edge = std::min (edge,
+                                                 event_dir * ext[-event_dir]);
+                            }
+                          if (std::isinf (edge))
+                            // Nothing to measure from: gap from the stem.
                             current.horizontal_[event_dir]
-                              = event_dir
-                                * std::min (
-                                  event_dir * current.horizontal_[event_dir],
-                                  -gap_lengths[event_dir] / 2
-                                    + event_dir
-                                        * head->extent (commonx,
-                                                        X_AXIS)[-event_dir]);
+                              -= event_dir * gap_length;
+                          else
+                            current.horizontal_[event_dir]
+                              = event_dir * (edge - gap_length / 2);
                         }
+                      else
+                        current.horizontal_[event_dir]
+                          -= event_dir * gap_length;
                     }
                 }
 

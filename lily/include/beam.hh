@@ -71,7 +71,6 @@ public:
   static void set_stemlens (Grob *);
   static int get_beam_count (Grob *me);
   static std::vector<Grob *> get_accidentals (Grob *);
-  static Drul_array<Real> get_gaps (Grob *me, Grob *commonx);
   static Real get_beam_translation (Grob *me);
   static Real get_beam_thickness (Grob *me);
   static void connect_beams (Grob *me);
