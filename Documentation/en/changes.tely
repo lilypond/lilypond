@@ -354,7 +354,18 @@ Additionally, the left or right text of @code{TempoSpanner} may be set.
 @node Repeat improvements
 @unnumberedsec Repeat improvements
 
-None so far.
+@itemize
+
+@item
+Chord repetition now includes harmonics.
+
+@lilypond[quote,verbatim]
+\relative {
+  <a' d\harmonic>1~ q
+}
+@end lilypond
+
+@end itemize
 
 @node Editorial annotation improvements
 @unnumberedsec Editorial annotation improvements

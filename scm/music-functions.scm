@@ -1357,7 +1357,7 @@ the music is overridden to speed up compiling."
 (define-session-public toplevel-music-functions
   (list
    (lambda (music) (expand-repeat-chords!
-                    (cons 'rhythmic-event
+                    (append '(rhythmic-event harmonic-event)
                           (ly:parser-lookup '$chord-repeat-events))
                     music))
    expand-repeat-notes!

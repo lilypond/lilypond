@@ -193,25 +193,29 @@ other non-chorded notes or rests have been added since.
 
 However, the chord repetition symbol does not retain any dynamics,
 articulation or ornamentation within, or attached to, the previous
-chord.
+chord apart from harmonics.
 
 @lilypond[verbatim,quote]
 \relative {
   <a'-. c\prall e>1\sfz c'4 q2 r8 q8 |
   q2 c, |
+  <a d\harmonic>1~ q
 }
 @end lilypond
 
 To have some of them retained, the @code{\chordRepeats} function can be
 be called explicitly with an extra argument specifying a list of
-@var{event types} to keep unless events of that type are already
+@dfn{event types} to keep unless events of that type are already
 present on the @code{q} chord itself.
+If the list of event types does not contain @code{harmonic-event} harmonics are
+disregarded.
 
 @lilypond[verbatim,quote]
 \relative {
   \chordRepeats #'(articulation-event)
   { <a'-. c\prall e>1\sfz c'4 q2 r8 q8-. } |
-  q2 c, |
+  q2 c'' |
+  \chordRepeats #'() { <a' d\harmonic>1~ q } |
 }
 @end lilypond
 
@@ -233,6 +237,7 @@ in this example.
   \relative
   { <a'-. c\prall e>1\sfz c'4 q2 r8 q8-. } |
   q2 c'' |
+  \chordRepeats #'() \relative { <a' d\harmonic>1~ q } |
 }
 @end lilypond
 

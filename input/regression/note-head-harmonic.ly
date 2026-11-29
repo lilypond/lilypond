@@ -4,9 +4,10 @@
    completely identical to normal note heads.
 
   Harmonic heads do not get dots. If @code{harmonicAccidentals} is
-  unset, they also don't get accidentals."
+  unset, they also don't get accidentals.
 
-  
+  Harmonics are preserved with chord repetition, unless @code{chordRepeats}
+  clears them."
 }
 
 \layout {
@@ -23,7 +24,7 @@
   < cis'' fis''\harmonic >8
   \set Staff.harmonicAccidentals = ##f
   < dis'' gis''\harmonic >8
+  r
+  <a' d''\harmonic>2~ q2
+  \chordRepeats #'() { <a' d''\harmonic>2~ q }
 }
-
-
-
