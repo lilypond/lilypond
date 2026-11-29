@@ -762,6 +762,9 @@ property.")
      (max-slope-factor ,non-negative-number? "Factor for calculating
 the maximum tuplet bracket slope.  Notice that there exists a homonymous
 property for slurs.")
+     (max-staff-overlap ,number? "Fraction of the number's height that
+may lie inside the staff when the bracket is not printed; @code{#f} disables
+the constraint.")
      (max-symbol-separation ,number? "The maximum distance between
 symbols making up a church rest.")
      (measure-count ,integer? "The number of measures for a

@@ -63,7 +63,7 @@ ashift = -\offset X-offset \etc
 aniente = \once \override Hairpin.circled-tip = ##t
 
 % Tuplets
-tupletbp = \once \override Staff.TupletBracket.staff-padding = 2.7
+tupletbp = \once \override Staff.TupletNumber.staff-padding = 3.3
 
 % Functions
 #(define-markup-command (colmark layout props args) (markup-list?)

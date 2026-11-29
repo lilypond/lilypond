@@ -438,6 +438,32 @@ Tuplet_bracket::get_bounds (Grob *me)
 }
 
 /*
+  The horizontal extent of the number belonging to the bracket ME, widened
+  by the number's padding, in the coordinates of COMMONX.  The result is
+  empty if the number's extent or the bracket's X-positions are not known.
+
+  We cannot ask the number for its X-offset or the bracket for its
+  Y-extent here, since both depend on the bracket's positions, which we
+  are in the middle of computing.  The number's own extent and the
+  bracket's X-positions are safe.
+*/
+static Interval
+number_x_extent (Spanner *me, Grob *number, Grob *commonx)
+{
+  SCM scm_x_span = get_property (me, "X-positions");
+  Interval own_ext = number->extent (number, X_AXIS);
+  if (!scm_is_pair (scm_x_span) || own_ext.is_empty ())
+    return Interval ();
+
+  Interval x_span = from_scm (scm_x_span, Interval (0.0, 0.0));
+  Real center = x_span.center ()
+                + me->get_bound (LEFT)->relative_coordinate (commonx, X_AXIS);
+  Interval result (center + own_ext[LEFT], center + own_ext[RIGHT]);
+  result.widen (from_scm<double> (get_property (number, "padding"), 0.5));
+  return result;
+}
+
+/*
   use first -> last note for slope, and then correct for disturbing
   notes in between.  */
 void
@@ -628,11 +654,22 @@ Tuplet_bracket::calc_position_and_height (Spanner *me, Real *offset, Real *dy)
         }
     }
 
-  if (!follow_beam)
-    {
-      points.push_back (Offset (x0 - x0, staff[dir]));
-      points.push_back (Offset (x1 - x0, staff[dir]));
-    }
+  /*
+    If the bracket is not printed, only its number has to be kept clear of
+    other objects, and only objects near the number matter.
+  */
+  const bool bracket_drawn = bracket_basic_visibility (me);
+  Grob *own_number = unsmob<Grob> (get_object (me, "tuplet-number"));
+  Interval number_x; // empty if the bracket is printed
+  if (!bracket_drawn && own_number)
+    number_x = number_x_extent (me, own_number, commonx);
+
+  /*
+    Points that push the bracket outward but do not prevent it from becoming
+    horizontal: horizontal nested brackets, which the enclosing bracket can
+    simply sit above, and the point for the number of a hidden bracket.
+  */
+  std::vector<Offset> non_vetoing;
 
   /*
     This is a slight hack. We compute two encompass points from the
@@ -653,18 +690,44 @@ Tuplet_bracket::calc_position_and_height (Spanner *me, Real *offset, Real *dy)
                                        Drul_array {0.0, 0.0});
 
       Real other_dy = positions[RIGHT] - positions[LEFT];
+      const bool other_flat = fabs (other_dy) < 0.01;
+
+      if (!bracket_drawn)
+        {
+          // Only our number needs room, so ignore nested tuplets that do
+          // not extend under it.
+          Interval overlap (tuplet_x);
+          overlap.intersect (number_x);
+          if (overlap.is_empty ())
+            continue;
+
+          // Clear a horizontal nested bracket at the center of our number,
+          // not at the far corners of the nested bracket.
+          if (other_flat)
+            {
+              non_vetoing.push_back (
+                Offset (number_x.center () - x0, tuplet_y[dir]));
+              continue;
+            }
+        }
+
+      std::vector<Offset> &dest = other_flat ? non_vetoing : points;
 
       for (const auto d : {LEFT, RIGHT})
         {
-          Real y = tuplet_y.linear_combination (d * sign (other_dy));
-
           /*
             We don't take padding into account for nested tuplets.
             the edges can come very close to the stems, likewise for
             nested tuplets?
-          */
 
-          points.push_back (Offset (tuplet_x[d] - x0, y));
+            sign (0) is 0, which would select the center of a horizontal
+            bracket instead of its outer edge.
+          */
+          Real y = other_flat
+                     ? tuplet_y[dir]
+                     : tuplet_y.linear_combination (d * sign (other_dy));
+
+          dest.push_back (Offset (tuplet_x[d] - x0, y));
         }
 
       // Check for number-on-bracket collisions
@@ -673,7 +736,7 @@ Tuplet_bracket::calc_position_and_height (Spanner *me, Real *offset, Real *dy)
         {
           Interval x_ext = robust_relative_extent (number, commonx, X_AXIS);
           Interval y_ext = robust_relative_extent (number, commony, Y_AXIS);
-          points.push_back (Offset (x_ext.center () - x0, y_ext[dir]));
+          dest.push_back (Offset (x_ext.center () - x0, y_ext[dir]));
         }
     }
 
@@ -687,32 +750,7 @@ Tuplet_bracket::calc_position_and_height (Spanner *me, Real *offset, Real *dy)
         redundant), it does not need to clear scripts.  The number, however,
         is still positioned from the bracket, so it must clear any script
         that it overlaps horizontally.  Scripts elsewhere should not raise it.
-
-        We deliberately avoid querying the number's X-offset or the
-        bracket's Y-extent here: both depend on our own positions.  The
-        number's own extent and the bracket's X-positions are safe.
       */
-      bool bracket_drawn = bracket_basic_visibility (me);
-      Interval number_x; // empty unless we need to filter by overlap
-      Grob *number = unsmob<Grob> (get_object (me, "tuplet-number"));
-      if (!bracket_drawn && number)
-        {
-          Interval own_ext = number->extent (number, X_AXIS);
-          SCM scm_x_span = get_property (me, "X-positions");
-          if (!own_ext.is_empty () && scm_is_pair (scm_x_span))
-            {
-              Interval x_span = from_scm (scm_x_span, Interval (0.0, 0.0));
-              Real left_x = me->get_bound (LEFT)->relative_coordinate (
-                commonx, X_AXIS);
-              Real center = x_span.center () + left_x;
-              Real num_padding
-                = from_scm<double> (get_property (number, "padding"), 0.5);
-              number_x = Interval (center + own_ext[LEFT],
-                                   center + own_ext[RIGHT]);
-              number_x.widen (num_padding);
-            }
-        }
-
       for (vsize i = 0; i < scripts.size (); i++)
         {
           if (!scripts[i]->is_live ())
@@ -744,6 +782,62 @@ Tuplet_bracket::calc_position_and_height (Spanner *me, Real *offset, Real *dy)
         }
     }
 
+  const Real padding = from_scm<double> (get_property (me, "padding"));
+
+  /*
+    A printed bracket should be outside the staff.  If nothing but the
+    staff pushes it there, make it horizontal instead of keeping the
+    slope of the beam (which would leave a gap at one end).
+  */
+  if (!from_scm<bool> (get_property (me, "tuplet-slur")) && bracket_drawn
+      && !staff.is_empty ())
+    {
+      // A horizontal bracket at staff clearance is blocked by exactly
+      // those points that lie beyond it.
+      const bool blocked
+        = std::any_of (points.begin (), points.end (), [&] (const Offset &p)
+                       { return (p[Y_AXIS] - staff[dir]) * dir > 1e-6; });
+      if (!blocked)
+        *dy = 0.0;
+
+      points.push_back (Offset (0.0, staff[dir]));
+      points.push_back (Offset (x1 - x0, staff[dir]));
+    }
+
+  /*
+    A hidden bracket still determines the position of its number.  For
+    legibility the number should be at least partially outside the staff
+    (Gould); how much of its height may be inside is given by the number's
+    max-staff-overlap.  This only moves the number as far as necessary,
+    unlike the clearance (staff-padding) that is wanted for a bracket.
+  */
+  if (st && !number_x.is_empty ()
+      && !from_scm<bool> (get_property (me, "cross-staff"))
+      && !scm_is_number (get_property (me, "outside-staff-priority")))
+    {
+      SCM num_pad = get_property (own_number, "staff-padding");
+      SCM max_overlap = get_property (own_number, "max-staff-overlap");
+      Interval num_y = own_number->extent (own_number, Y_AXIS);
+      if ((scm_is_number (num_pad) || scm_is_number (max_overlap))
+          && !num_y.is_empty ())
+        {
+          Real h = num_y.length ();
+          // Distance from the staff edge to the number's center.
+          Real center_dist
+            = scm_is_number (num_pad)
+                ? from_scm<double> (num_pad) + h / 2
+                : (0.5 - from_scm<double> (max_overlap)) * h;
+
+          Real edge = st->extent (commony, Y_AXIS)[dir] - my_offset;
+          // The bracket's padding is added to the offset below, so
+          // remove it here.
+          Real y = edge + dir * center_dist - dir * padding;
+          non_vetoing.push_back (Offset (number_x.center () - x0, y));
+        }
+    }
+
+  points.insert (points.end (), non_vetoing.begin (), non_vetoing.end ());
+
   *offset = -dir * infinity_f;
   Real factor = (columns.size () > 1) ? 1 / (x1 - x0) : 1.0;
   for (vsize i = 0; i < points.size (); i++)
@@ -755,14 +849,14 @@ Tuplet_bracket::calc_position_and_height (Spanner *me, Real *offset, Real *dy)
         *offset = points[i][Y_AXIS] - tuplety;
     }
 
-  *offset += from_scm<double> (get_property (me, "padding")) * dir;
+  *offset += padding * dir;
 
   /*
     horizontal brackets should not collide with staff lines.
 
     This doesn't seem to support cross-staff tuplets atm.
   */
-  if (fabs (*dy) < 0.01)
+  if (bracket_drawn && fabs (*dy) < 0.01)
     {
       // quantize, then do collision check.
       *offset /= 0.5 * ss;

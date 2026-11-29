@@ -151,6 +151,42 @@ part of either group, you can skip over this section.
 @node New for musical notation
 @unnumbered New for musical notation
 
+@itemize
+
+@item
+Tuplet brackets that are printed are now placed outside the staff, as
+recommended by Gould.  If the staff is the only thing that pushes a
+bracket outward, the bracket is made horizontal.  Setting
+@code{TupletBracket.staff-padding} to @code{#f} allows brackets to move
+into the staff again.
+
+Tuplet numbers whose bracket is not printed are now placed at least
+partially outside the staff.  The property
+@code{TupletNumber.max-staff-overlap} sets the fraction of the number's
+height that may lie inside the staff (default 0.5, so the number is
+centered on the staff edge); @code{#f} disables the constraint.
+Alternatively, @code{TupletNumber.staff-padding} sets the distance
+between the staff and the number.
+
+Scores that relied on the previous placement may change.  To
+approximate the old behavior:
+@itemize
+@item
+To let brackets enter the staff, set
+@code{TupletBracket.staff-padding} to @code{#f}.
+@item
+To keep isolated numbers outside the staff with a given clearance, set
+@code{TupletNumber.staff-padding}; roughly the old clearance was
+@code{TupletBracket.staff-padding} plus @code{TupletBracket.padding}
+minus half the height of the number.
+@item
+To turn off the new number placement, set
+@code{TupletNumber.max-staff-overlap} to @code{#f}.
+@end itemize
+
+@end itemize
+
+
 @node Pitches improvements
 @unnumberedsec Pitches improvements
 

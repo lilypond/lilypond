@@ -469,4 +469,6 @@ bracket
 direction
 knee-to-beam
 padding
+max-staff-overlap
+staff-padding
                )");
