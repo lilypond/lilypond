@@ -1,4 +1,4 @@
-\version "2.27.5"
+\version "2.27.6"
 
 \header {
   texidoc = "Ledger lines are not printed in the absence of staff lines."
@@ -14,11 +14,11 @@
     \override Custos.style = #'hufnagel
     %% Use scheme-code for ledgers
     \override StaffSymbol.ledger-positions-function =
-      #(ly:make-no-callback (lambda (grob pos)
+      #(lambda (grob pos)
           (lset-difference
             =
             (ledger-lines::positions-from-ledgered-grob grob pos)
-            (ly:grob-property grob 'line-positions))))
+            (ly:grob-property grob 'line-positions)))
     \override StaffSymbol.line-count = 0
   }
 }

@@ -13,14 +13,15 @@ footnotes.
       (ly:error (G_ "Expecting number ~a, got ~a") n x))))
 
 #(define (simultaneous-footnote-numbering-assertion-function x y)
-  (lambda (grob)
-    (let ((n (if (grob::has-interface (ly:grob-parent grob Y)
-                                      'beam-interface)
-                 x
-                 y)))
-      (lambda (x)
-        (if (not (= n x))
-          (ly:error (G_ "Expecting number ~a, got ~a") n x))))))
+   (unpure-callback
+    (lambda (grob)
+      (let ((n (if (grob::has-interface (ly:grob-parent grob Y)
+                                        'beam-interface)
+                   x
+                   y)))
+        (lambda (x)
+          (if (not (= n x))
+              (ly:error (G_ "Expecting number ~a, got ~a") n x)))))))
 
 \paper {
   reset-footnotes-on-new-page = ##f
@@ -39,7 +40,7 @@ footnotes.
 
 \relative c' {
   \once \override Score.Footnote.numbering-assertion-function =
-    #(lambda (grob) (make-footnote-numbering-assertion-function 3))
+    #(make-footnote-numbering-assertion-function 3)
   \footnote #'(1 . -1) \markup { j } NoteHead
   a b c d
 }

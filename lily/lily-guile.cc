@@ -231,14 +231,18 @@ print_scm_val (SCM val)
 }
 
 static bool
-value_type_check (SCM sym, SCM val, SCM type_symbol, SCM type)
+accepts (SCM type, SCM val)   // '(), #f, *unspecified* always pass
 {
-  // '(), #f and *unspecified* always succeed.
-  if (scm_is_null (val) || scm_is_false (val)
-      || scm_is_eq (val, SCM_UNSPECIFIED))
-    return true;
+  return scm_is_null (val) || scm_is_false (val)
+         || scm_is_eq (val, SCM_UNSPECIFIED)
+         || scm_is_true (ly_call (type, val));
+}
 
-  if (scm_is_eq (type_symbol, ly_symbol2scm ("backend-type?")))
+static bool
+value_type_check (SCM sym, SCM val, SCM type_symbol, SCM type,
+                  bool callables_ok)
+{
+  if (callables_ok && scm_is_eq (type_symbol, ly_symbol2scm ("backend-type?")))
     {
       // A callback always succeeds for a grob property since it is not the
       // eventual value the property will have, but just the function that
@@ -248,25 +252,42 @@ value_type_check (SCM sym, SCM val, SCM type_symbol, SCM type)
       // For an unpure-pure container, both the pure part and the unpure part
       // should have the right type.
       if (auto *upc = unsmob<Unpure_pure_container> (val))
-        {
-          return (
-            value_type_check (sym, upc->unpure_part (), type_symbol, type)
-            && value_type_check (sym, upc->pure_part (), type_symbol, type));
-        }
+        return value_type_check (sym, upc->unpure_part (), type_symbol, type, true)
+               && value_type_check (sym, upc->pure_part (), type_symbol, type, true);
     }
+  if (accepts (type, val))
+    return true;
 
-  if (scm_is_false (ly_call (type, val)))
+  SCM type_name = Lily::type_name (type);
+
+  warning (_f (
+               "the property '%s' must be of type '%s', ignoring invalid value '%s'",
+               ly_symbol2string (sym).c_str (),
+               from_scm<std::string> (type_name).c_str (),
+               print_scm_val (val).c_str ()));
+  return false;
+}
+
+bool
+type_accepts_value (SCM sym, SCM val, SCM type_symbol)
+{
+  SCM type = scm_object_property (sym, type_symbol);
+  return ly_is_procedure (type) && accepts (type, val);
+}
+
+bool
+type_check_value (SCM sym, SCM val, SCM type_symbol, bool callables_ok)
+{
+  SCM type = scm_object_property (sym, type_symbol);
+  if (!ly_is_procedure (type))
     {
-      SCM type_name = Lily::type_name (type);
+      warning (_f ("the property '%s' does not exist "
+                   "(perhaps a typing error)",
+                   ly_symbol2string (sym).c_str ()));
 
-      warning (_f (
-        "the property '%s' must be of type '%s', ignoring invalid value '%s'",
-        ly_symbol2string (sym).c_str (),
-        from_scm<std::string> (type_name).c_str (),
-        print_scm_val (val).c_str ()));
       return false;
     }
-  return true;
+  return value_type_check (sym, val, type_symbol, type, callables_ok);
 }
 
 static std::tuple<SCM, SCM>
@@ -280,7 +301,7 @@ internal_type_check (SCM sym, SCM val, SCM type_symbol)
   if (SCM type = scm_object_property (sym, type_symbol);
       ly_is_procedure (type))
     {
-      if (unset || value_type_check (sym, val, type_symbol, type))
+      if (unset || value_type_check (sym, val, type_symbol, type, true))
         return {sym, val};
 
       return {SCM_BOOL_F, SCM_UNSPECIFIED};
@@ -306,7 +327,7 @@ internal_type_check (SCM sym, SCM val, SCM type_symbol)
           // the converted value is the right type for the new property.
           SCM old_type_p = scm_car (desc);
           desc = scm_cdr (desc);
-          if (value_type_check (sym, val, type_symbol, old_type_p))
+          if (value_type_check (sym, val, type_symbol, old_type_p, false))
             {
               SCM old_to_new = scm_car (desc);
               desc = scm_cdr (desc);

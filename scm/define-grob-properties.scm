@@ -137,8 +137,7 @@ center of the bar line.")
      (break-align-anchor-alignment ,number? "Read by
 @code{ly:break-aligned-interface::calc-extent-aligned-anchor} for
 aligning an anchor to a grob's extent.")
-     (break-align-axis ,ly:no-callback? "A procedure that @emph{has} to be
-wrapped into @code{ly:make-no-callback}, taking a break-aligned grob and
+     (break-align-axis ,procedure? "A procedure taking a break-aligned grob and
 returning an @emph{axis} grob, or @code{#f}.  Two @code{BreakAlignGroup}s are
 kept apart as specified by their @code{space-alist} only if they contain grobs
 on the same axis, or grobs for which the procedure returns @code{#f}.  Groups
@@ -690,10 +689,9 @@ thickness, and the second for staff space.  Both contributions are added.")
      (ledger-positions ,list? "A list of vertical positions of ledger lines.
 Its exact behavior depends on the grob; see @iref{StaffSymbol},
 @iref{NoteHead}, @iref{Custos}, and @iref{Script}.")
-     (ledger-positions-function ,ly:no-callback? "A procedure wrapped in
-@code{ly:make-no-callback} that takes a @code{StaffSymbol} grob and the
-vertical position of a note head as arguments and returns a list of ledger line
-positions.")
+     (ledger-positions-function ,procedure? "A procedure that takes a
+@code{StaffSymbol} grob and the vertical position of a note head as arguments
+and returns a list of ledger line positions.")
      (left-bound-info ,symbol-key-alist? "An alist of properties for
 determining attachments of spanners to edges.")
      (left-number-text ,markup? "For a measure counter, this is the
@@ -1770,7 +1768,7 @@ the entries @code{name} and @code{interfaces}.")
 
      (note-collision ,ly:grob? "The @code{NoteCollision} object of a
 dot column.")
-     (numbering-assertion-function ,scheme? "The function used to assert
+     (numbering-assertion-function ,procedure? "The function used to assert
 that footnotes are receiving correct automatic numbers.")
 
      (once-per-line ,boolean? "Set to make an item be visible only at the

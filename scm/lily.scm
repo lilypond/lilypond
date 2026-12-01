@@ -91,6 +91,13 @@ needed.  It must not depend on the range of columns of a pure calculation and
 cannot access it with @code{(*pure?*)}, @code{(*start*)} and @code{(*end*)}."
   (ly:make-unpure-pure-container f))
 
+(define-public (unpure-callback f)
+  "Make an unpure-pure container using the function @var{f} for the unpure
+part.  In pure calculations, @code{#f} is returned.  This is equivalent to just
+using a plain procedure unless plain procedures are valid property values, in
+which case this wrapper is necessary to have them called as callback."
+  (ly:make-unpure-pure-container f #f))
+
 ;; Implicit arguments of pure callbacks (see `ly:make-unpure-pure-container').
 ;; The state is kept in C++ and bound in `call_pure_function', not in a fluid:
 ;; pure evaluations are on the hot path of line breaking.
@@ -992,7 +999,6 @@ determines the number of scale steps that make up an octave.  Usually the
     (,ly:music-function? . "music function")
     (,ly:music-list? . "list of music objects")
     (,ly:music-output? . "music output")
-    (,ly:no-callback? . "procedure, no property callback")
     (,ly:note-scale? . "note scale")
     (,ly:otf-font? . "OpenType font")
     (,ly:output-def? . "output definition")

@@ -30,7 +30,6 @@
 #include "spanner.hh"
 #include "international.hh"
 #include "item.hh"
-#include "no-callback.hh"
 #include "program-option.hh"
 #include "profile.hh"
 #include "unpure-pure-container.hh"
@@ -156,11 +155,8 @@ Grob::internal_set_value_on_alist (SCM *alist, SCM sym, SCM v)
 
   if (do_internal_type_checking_global)
     {
-      if (!(ly_is_procedure (v) && !unsmob<No_callback> (v))
-          && !unsmob<Unpure_pure_container> (v)
-          && !scm_is_eq (v, ly_symbol2scm ("calculation-in-progress")))
-        type_check_assignment (sym, v, ly_symbol2scm ("backend-type?"));
-
+      if (!scm_is_eq (v, ly_symbol2scm ("calculation-in-progress")))
+        type_check_value (sym, v, ly_symbol2scm ("backend-type?"), true);
       check_interfaces_for_property (this, sym);
     }
 
@@ -184,15 +180,18 @@ Grob::internal_get_property_data (SCM sym) const
 
   if (do_internal_type_checking_global && scm_is_pair (handle))
     {
-      SCM val = scm_cdr (handle);
-      if (!(ly_is_procedure (val) && !unsmob<No_callback> (val))
-          && !unsmob<Unpure_pure_container> (val))
-        type_check_assignment (sym, val, ly_symbol2scm ("backend-type?"));
-
+      type_check_value (sym, scm_cdr (handle), ly_symbol2scm ("backend-type?"), true);
       check_interfaces_for_property (this, sym);
     }
 
   return scm_is_false (handle) ? SCM_EOL : scm_cdr (handle);
+}
+
+static bool
+is_bare_callback (SCM sym, SCM val)
+{
+  return ly_is_procedure (val)
+         && !type_accepts_value (sym, val, ly_symbol2scm ("backend-type?"));
 }
 
 SCM
@@ -212,10 +211,15 @@ Grob::internal_get_property (SCM sym)
         }
     }
 
-  if (Unpure_pure_container *upc = unsmob<Unpure_pure_container> (val))
-    val = upc->unpure_part ();
-
-  if (ly_is_procedure (val) && !unsmob<No_callback> (val))
+  bool is_callback;
+  if (auto *upc = unsmob<Unpure_pure_container> (val))
+    {
+      val = upc->unpure_part ();
+      is_callback = ly_is_procedure (val);   // always a callback
+    }
+  else
+    is_callback = is_bare_callback (sym, val);
+  if (is_callback)
     {
       auto *me = const_cast<Grob *> (this);
       val = me->try_callback_on_alist (&me->mutable_property_alist_, sym, val);
@@ -229,7 +233,7 @@ SCM
 Grob::internal_get_pure_property (SCM sym, vsize start, vsize end)
 {
   SCM val = internal_get_property_data (sym);
-  if (ly_is_procedure (val) && !unsmob<No_callback> (val))
+  if (is_bare_callback (sym, val))
     return call_pure_function (val, ly_list (self_scm ()), start, end);
 
   if (Unpure_pure_container *upc = unsmob<Unpure_pure_container> (val))
@@ -250,6 +254,20 @@ Grob::internal_get_maybe_pure_property (SCM sym, bool pure, vsize start,
 {
   return pure ? internal_get_pure_property (sym, start, end)
               : internal_get_property (sym);
+}
+
+static SCM
+checked_callback_result (SCM sym, SCM value)
+{
+  if (scm_is_eq (value, ly_symbol2scm ("calculation-in-progress")))
+    return value;   // a cyclic read propagated through the callback; as before
+
+  SCM bt = ly_symbol2scm ("backend-type?");
+  if (ly_is_procedure (value))
+    return type_check_value (sym, value, bt, false) ? value : SCM_EOL;
+  if (do_internal_type_checking_global)
+    type_check_value (sym, value, bt, false);
+  return value;
 }
 
 SCM
@@ -279,7 +297,14 @@ Grob::try_callback_on_alist (SCM *alist, SCM sym, SCM proc)
         ly_call (cache_callback, self_scm (), sym, proc, value);
     }
 
-  internal_set_value_on_alist (alist, sym, value);
+  // Do not use internal_set_value to avoid double warnings
+  value = checked_callback_result (sym, value);
+  if (is_live ())
+    {
+      if (do_internal_type_checking_global)
+        check_interfaces_for_property (this, sym);
+      *alist = scm_assq_set_x (*alist, sym, value);
+    }
 
   return value;
 }
@@ -311,7 +336,7 @@ Grob::internal_get_object (SCM sym)
   if (scm_is_true (s))
     {
       SCM val = scm_cdr (s);
-      if (ly_is_procedure (val) && !unsmob<No_callback> (val))
+      if (is_bare_callback (sym, val))
         {
           auto *me = const_cast<Grob *> (this);
           val = me->try_callback_on_alist (&me->object_alist_, sym, val);
@@ -345,21 +370,18 @@ call_pure_function (SCM value, SCM args, vsize start, vsize end)
           // A single callback is evaluated like an unpure one.
           value = upc->unpure_part ();
 
-          if (ly_is_procedure (value) && !unsmob<No_callback> (value))
+          if (ly_is_procedure (value))
             return Pure_context::apply_unpure (value, args);
           return value;
         }
 
       value = upc->pure_part ();
 
-      if (ly_is_procedure (value) && !unsmob<No_callback> (value))
+      if (ly_is_procedure (value))
         return Pure_context::apply (start, end, value, args);
 
       return value;
     }
 
-  if (!(ly_is_procedure (value) && !unsmob<No_callback> (value)))
-    return value;
-
-  return SCM_BOOL_F;
+  return ly_is_procedure (value) ? SCM_BOOL_F : value;
 }

@@ -635,7 +635,7 @@ See also @iref{BreakAlignment}.")))))
     (BreakAlignment
      . (
         (axes . (,X))
-        (break-align-axis . ,(ly:make-no-callback break-align-axis::by-axis))
+        (break-align-axis . ,break-align-axis::by-axis)
         (break-align-orders . ;; end of line
                             #((
                                staff-ellipsis

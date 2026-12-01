@@ -1461,9 +1461,19 @@ Properties that typically use callbacks include
 
 The procedure always takes a single argument, being the grob.
 
-That procedure may access the usual value of the property, by first
-calling the function that is the usual callback for that property, which
-can by found in the Internals Reference or the file 'define-grobs.scm':
+A procedure is treated as a callback only if it isn't valid as
+value of the property: if it is, it is just returned without
+calling it.  To get callback behavior for procedures regardless of
+whether they would be valid as property value, wrap them in
+@code{unpure-callback} (see @ref{Unpure-pure containers}).  There
+are actually very few properties that could have a procedure as a
+value, and for those, you usually want the procedure to be
+returned rather than called, so this is almost never an issue.
+
+A callback procedure may access the usual value of the property,
+by first calling the function that is the usual callback for that
+property, which can by found in the Internals Reference or the
+file 'define-grobs.scm':
 
 @example
 \relative @{
@@ -1620,8 +1630,8 @@ value needed which is then used by the first function to get the real
 value which is then used for fine-tuning much later during the spacing
 process.
 
-Often the same function can be used for both the @q{unpure} and
-@q{pure} parts.  There are two shorthands for this:
+Often you only need a single function in an unpure-pure container.
+There are three shorthands for this:
 
 @table @code
 @item (pure-callback @var{f})
@@ -1638,6 +1648,17 @@ is needed, and its result is cached.  It thus must not use
 @code{(*pure?*)}, @code{(*start*)} and @code{(*end*)}, which do
 not report a pure calculation for it.  This is the same as
 @code{(ly:make-unpure-pure-container @var{f})}.
+
+@item (unpure-callback @var{f})
+The function @var{f} is only called in the unpure phase of
+evaluation (and then cached); in pure contexts @code{#f} is
+returned.  This is actually the default behavior of unwrapped
+callback functions.  The wrapper is still useful when the type of
+the property in question admits procedures: in that case a bare
+procedure is returned instead of being called.  Wrapping it in a
+@code{unpure-callback} call gives it callback semantics even then.
+This is equivalent to @code{(ly:make-unpure-pure-container @var{f}
+#f)}.
 @end table
 
 @c TODO: The following example supposedly showing a collision no longer

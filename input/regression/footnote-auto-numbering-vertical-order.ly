@@ -11,14 +11,15 @@ in the correct vertical order.
       (ly:error (G_ "Expecting number ~a, got ~a") n x))))
 
 #(define (simultaneous-footnote-numbering-assertion-function x y)
-  (lambda (grob)
-    (let ((n (if (grob::has-interface (ly:grob-parent grob Y)
-                                      'beam-interface)
-                 x
-                 y)))
-      (lambda (x)
-        (if (not (= n x))
-          (ly:error (G_ "Expecting number ~a, got ~a") n x))))))
+   (unpure-callback
+    (lambda (grob)
+      (let ((n (if (grob::has-interface (ly:grob-parent grob Y)
+                                        'beam-interface)
+                   x
+                   y)))
+        (lambda (x)
+          (if (not (= n x))
+              (ly:error (G_ "Expecting number ~a, got ~a") n x)))))))
 
 \paper {
   reset-footnotes-on-new-page = ##f
@@ -31,7 +32,7 @@ in the correct vertical order.
       \new Staff \relative {
         d'4 e
         \once \override Footnote.numbering-assertion-function =
-          #(lambda (grob) (make-footnote-numbering-assertion-function 0))
+          #(make-footnote-numbering-assertion-function 0)
         < f \footnote #'(1 . -1) \markup { n } a c >
         \once \override Footnote.numbering-assertion-function =
           #(simultaneous-footnote-numbering-assertion-function 2 4)
@@ -40,7 +41,7 @@ in the correct vertical order.
         d a b c |\break
         d,4 e
         \once \override Footnote.numbering-assertion-function =
-          #(lambda (grob) (make-footnote-numbering-assertion-function 6))
+          #(make-footnote-numbering-assertion-function 6)
         < f \footnote #'(1 . -1) \markup { n } a c >
         \once \override Footnote.numbering-assertion-function =
           #(simultaneous-footnote-numbering-assertion-function 8 10)
@@ -49,7 +50,7 @@ in the correct vertical order.
         d a b c\f |\pageBreak
         d,4 e
         \once \override Footnote.numbering-assertion-function =
-          #(lambda (grob) (make-footnote-numbering-assertion-function 12))
+          #(make-footnote-numbering-assertion-function 12)
         < f  \footnote #'(1 . -1) \markup { n } a c >
         \once \override Footnote.numbering-assertion-function =
           #(simultaneous-footnote-numbering-assertion-function 14 16)
@@ -60,7 +61,7 @@ in the correct vertical order.
       \new Staff \relative {
         d'4 e
         \once \override Footnote.numbering-assertion-function =
-          #(lambda (grob) (make-footnote-numbering-assertion-function 1))
+          #(make-footnote-numbering-assertion-function 1)
         < f \footnote #'(1 . -1) \markup { n } a c >
         \once \override Footnote.numbering-assertion-function =
           #(simultaneous-footnote-numbering-assertion-function 3 5)
@@ -69,7 +70,7 @@ in the correct vertical order.
         d a b c |\break
         d,4 e
         \once \override Footnote.numbering-assertion-function =
-          #(lambda (grob) (make-footnote-numbering-assertion-function 7))
+          #(make-footnote-numbering-assertion-function 7)
         < f \footnote #'(1 . -1) \markup { n } a c >
         \once \override Footnote.numbering-assertion-function =
           #(simultaneous-footnote-numbering-assertion-function 9 11)
@@ -78,7 +79,7 @@ in the correct vertical order.
         d a b c\f |\pageBreak
         d,4 e
         \once \override Footnote.numbering-assertion-function =
-          #(lambda (grob) (make-footnote-numbering-assertion-function 13))
+          #(make-footnote-numbering-assertion-function 13)
         < f \footnote #'(1 . -1) \markup { n } a c >
         \once \override Footnote.numbering-assertion-function =
           #(simultaneous-footnote-numbering-assertion-function 15 17)

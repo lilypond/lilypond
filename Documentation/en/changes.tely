@@ -675,16 +675,26 @@ the quality of their @code{syntax-ppss} support.
 
 @item
 This is of interest for Scheme programmers writing grob callbacks:
-the pure part of an unpure-pure container no longer needs to take the
-range of columns as the arguments @var{start} and @var{end} after the
-grob.  Instead, it takes the same arguments as the unpure part and,
-if it needs the range of columns, retrieves it with @code{(*start*)}
-and @code{(*end*)}.  @code{(*pure?*)} tells whether a pure calculation
-is going on.  Existing functions with the old signature keep working.
-The shorthands @code{pure-callback} and @code{fixed-callback} create an
-unpure-pure container from a single function, which in the first case
-is also called as the pure part and in the second case is evaluated like an
-unpure function even for pure lookups.
+the pure part of an unpure-pure container no longer needs to take
+the range of columns as the arguments @var{start} and @var{end}
+after the grob.  Instead, it takes the same arguments as the
+unpure part and, if it needs the range of columns, retrieves it
+with @code{(*start*)} and @code{(*end*)}.  @code{(*pure?*)} tells
+whether a pure calculation is going on.  Existing functions with
+the old signature keep working.  The shorthands
+@code{pure-callback}, @code{fixed-callback}, and
+@code{unpure-callback} create an unpure-pure container from a
+single function, which in the first case is also called as the
+pure part, in the second case is evaluated like an unpure function
+even for pure lookups, and in the third case is only evaluated in
+the unpure phase.
+
+This last wrapper's behavior is identical to the normal behavior
+for unwrapped procedures, except that unwrapped procedures now are
+no longer used as callbacks for properties that can take a
+procedure itself as legitimate value.  There are very few of them,
+and you almost never want to provide them using a callback.  But
+when you do, @code{unpure-callback} will do the trick.
 
 @item
 When non-musical items like clefs and key and time signatures are

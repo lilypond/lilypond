@@ -85,6 +85,14 @@ std::tuple<SCM, SCM> type_check_assignment (SCM sym, SCM val, SCM type_symbol);
 // property exists and may redirect a deprecated property to a new property.
 SCM type_check_unset (SCM sym, SCM type_symbol);
 
+// Retrieval time: is VAL a valid value for SYM?  Silent, no deprecation.
+// A property without type predicate accepts nothing (so a procedure is a callback).
+bool type_accepts_value (SCM sym, SCM val, SCM type_symbol);
+
+// Check without redirection, warns on failure.  callables_ok gives the
+// set-time exemption (procedure; container parts checked individually).
+bool type_check_value (SCM sym, SCM val, SCM type_symbol, bool callables_ok);
+
 std::string print_scm_val (SCM val);
 SCM ly_number2string (SCM s);
 

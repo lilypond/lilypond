@@ -5757,6 +5757,7 @@ pure_callbacks_without_range = [
 @rule((2, 27, 6), r"""
 (ly:stem::pure-height grob start end) -> (ly:pure-apply ly:stem::pure-height grob start end)
 \breakAlignInsert -> \temporary \breakAlignInsert
+(ly:make-no-callback ...) -> ...
 """)
 def conv(s):
     # Pure callbacks no longer take start and end arguments.  Calls with
@@ -5808,6 +5809,10 @@ def conv(s):
                       else r'\temporary ' + m.group(2), s)
         # The same in Scheme
         s = scm_re.sub(r'(temporary \1)', s)
+
+    s = re.sub(r"\(ly:make-no-callback\s+(" + matchscmarg + r")\)",
+               r"\1", s)
+
     return s
 
 # Guidelines to write rules (please keep this at the end of this file)
