@@ -1,5 +1,3 @@
-%%%% -*- Mode: Scheme -*-
-
 %%%% This file is part of LilyPond, the GNU music typesetter.
 %%%%
 %%%% Copyright (C) 2003--2026 Han-Wen Nienhuys <hanwen@xs4all.nl>

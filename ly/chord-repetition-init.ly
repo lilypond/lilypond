@@ -1,4 +1,3 @@
-%%% -*- Mode: Scheme -*-
 %%%% Chord repetition functions.
 %%%% This file is part of LilyPond, the GNU music typesetter.
 %%%%
