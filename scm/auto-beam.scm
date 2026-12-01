@@ -53,7 +53,7 @@
          ;; optionally excepting the half-measure point in 3/N time signatures
          ;; to avoid the appearance of 6/N beat structure.
          (define (start?)
-           (let ((tsig (get 'timeSignature '(4 . 4))))
+           (let ((tsig (get 'timeSignature #f)))
              (if (not tsig)
                  (get 'beamSenzaMisura #f)
                  (or (get 'beamHalfMeasure #t)
