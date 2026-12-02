@@ -588,8 +588,16 @@ See @rinternals{item-interface}."
 
 (ly:add-interface
  'piano-pedal-interface
- "A piano pedal sign."
- '())
+ "A piano pedal sign.  Properties actually for @code{PianoPedalBracket} are
+listed here instead of in @code{piano-pedal-bracket-interface} so that commands
+like @code{\\tweak edge-height #'(0 . 3) \\sostenutoOn} that reach both
+@code{PianoPedalBracket} and @code{SostenutoPedal} don't cause warnings with
+the latter."
+ '(bound-padding
+   bracket-flare
+   dashed-edge
+   edge-height
+   shorten-pair))
 
 (ly:add-interface
  'piano-pedal-script-interface

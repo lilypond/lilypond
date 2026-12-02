@@ -334,7 +334,9 @@ must not crash lilypond and should preferably produce a helpful message."
                 #(lambda (context)
                   (ly:check-expected-warnings)
                   (ly:expect-warning
-                   (G_ "ignoring rest: ligature may not contain rest")))
+                   (G_ "ignoring rest: ligature may not contain rest"))
+                  (ly:expect-warning
+                   (G_ "ligature was started here")))
                 g\rest f \]
 
   s

@@ -604,7 +604,6 @@ Page_layout_problem::append_system (System *sys, Spring const &spring,
 
   if (in_note_stencil && in_note_stencil->extent (Y_AXIS).length () > 0)
     {
-      set_property (sys, "in-note-padding", to_scm (in_note_padding_));
       set_property (sys, "in-note-system-padding",
                     to_scm (in_note_system_padding_));
       set_property (sys, "in-note-direction", to_scm (in_note_direction_));

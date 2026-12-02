@@ -81,7 +81,7 @@ beam = #(define-music-function (left right) (number? number?)
 )
 
 fraction = #(define-music-function (music) (ly:music?)
-	#{ \tweak text #tuplet-number::calc-fraction-text #music #})
+	#{ \tweak TupletNumber.text #tuplet-number::calc-fraction-text #music #})
 
 triangle = #(define-music-function (music) (ly:music?)
 	#{ \once \set shapeNoteStyles = ##(do do do do do do do) #music #})

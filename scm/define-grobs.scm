@@ -927,6 +927,7 @@ of the square are drawn by @iref{StaffSymbol} and @iref{BarLine}.")))))
                         (key-cancellation . (extra-space . 0.82))
                         (key-signature . (extra-space . 0.82))
                         (time-signature . (extra-space . 1.52))
+                        (custos . (extra-space . 1.0))
                         (optional-material-end-bracket . (extra-space . 1.0))
                         (optional-material-start-bracket . (extra-space . 1.0))
                         (first-note . (minimum-fixed-space . 5.0))
@@ -1809,6 +1810,8 @@ start or end point for a @iref{GridLine} grob.")))))
         (Y-offset . ,self-alignment-interface::y-aligned-on-self)
         (meta . ((class . Spanner)
                  (interfaces . (dynamic-interface
+                                ;; for line style #'trill
+                                font-interface
                                 hairpin-interface
                                 line-interface
                                 outside-staff-interface
@@ -2742,6 +2745,12 @@ passage.")))))
                  (interfaces . (font-interface
                                 horizontal-bracket-interface
                                 line-interface
+                                ;; line-spanner-interface properties are not
+                                ;; used by the default stencil, but overriding
+                                ;; the stencil with ly:line-spanner::print (a
+                                ;; snippet-documented option for getting a
+                                ;; sloped bracket) will require them
+                                line-spanner-interface
                                 ottava-bracket-interface
                                 outside-staff-interface
                                 side-position-interface
@@ -3220,6 +3229,7 @@ horizontally align stacked @iref{Script} grobs.")))))
         (Y-extent . ,grob::always-Y-extent-from-stencil)
         (meta . ((class . Item)
                  (interfaces . (font-interface
+                                piano-pedal-interface
                                 piano-pedal-script-interface
                                 self-alignment-interface
                                 text-interface))

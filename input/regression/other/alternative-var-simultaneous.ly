@@ -7,6 +7,7 @@ music)."
 }
 
 expect-error = ##t
+#(ly:expect-warning (G_ "sequential music required"))
 
 sim = << e'1 g'1 >>
 \repeat unfold 2 { c'1 \alternative \sim }

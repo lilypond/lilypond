@@ -106,7 +106,7 @@ RH = {
   % 1
   \clef treble
   \red
-  \tweak style #'dashed-line \tuplet 3/2
+  \tweak TupletBracket.style #'dashed-line \tuplet 3/2
   {
     \tuplet 3/2 { d'4\noHorzSpace \moveDyn -1.5 -3.2 ^\ff r8 }
     r8
@@ -145,11 +145,11 @@ RH = {
 
   % 3
   \once \override TupletBracket.outside-staff-priority = ##f
-  \tweak text #tuplet-number::calc-fraction-text
-  \tweak style #'dashed-line
-  \offset positions #'(-1 . -1) \tuplet 4/3
+  \tweak TupletNumber.text #tuplet-number::calc-fraction-text
+  \tweak TupletBracket.style #'dashed-line
+  \offset TupletBracket.positions #'(-1 . -1) \tuplet 4/3
   {
-    \offset positions #'(2 . 2) \tuplet 5/4
+    \offset TupletBracket.positions #'(2 . 2) \tuplet 5/4
     {
       \red
       \change Staff = LH
@@ -189,7 +189,7 @@ LH = {
     } \\
     {
       \red
-      \tweak style #'dashed-line \tuplet 3/2
+      \tweak TupletBracket.style #'dashed-line \tuplet 3/2
       {
         f,4~\noHorzSpace \moveDyn -2 -2 _\f
         \tuplet 3/2 { f,16 r8 }

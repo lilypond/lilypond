@@ -5,6 +5,8 @@
 "
 }
 
+#(ly:set-option 'warning-as-error #t)
+
 #(set-default-paper-size "a6")
 
 music = { a4 b8 e c4 d }

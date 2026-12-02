@@ -145,30 +145,29 @@ MakeSlash =
    (number? number? number?
             number? number? pair?)
    #{
-     \once\override Voice.Stem.text = \markup {
-       \postscript #(let ((x-off (car offset))
-                          (y-off (cdr offset)))
-                      (string-append
-                       (ly:number->string (car offset)) " " (ly:number->string (cdr offset)) "
-translate "
-                       (ly:number->string angle) " rotate "
-                       (ly:number->string (- x-off)) " "
-                       (ly:number->string (- y-off)) " translate 0 setlinewidth "
-                       (ly:number->string (- x-off len-left))  " " (ly:number->string (+ y-off
-                                                                                         thick)) " moveto "
-                       (ly:number->string (- x-off len-left))  " " (ly:number->string y-off)
-                       " " (ly:number->string thick) "
-90 270 arc "
-                       (ly:number->string (+ x-off len-right)) " " (ly:number->string y-off)
-                       " " (ly:number->string thick) "
-270 90 arc "
-                       " gsave fill grestore stroke"))
-     }
-
      \once\override Voice.Stem.stencil =
      #(lambda (grob)
         (let* ((sten1 (ly:stem::print grob))
-               (sten2 (ly:text-interface::print grob))
+               (sten2 (grob-interpret-markup grob #{
+                 \markup
+                 \postscript #(let ((x-off (car offset))
+                                    (y-off (cdr offset)))
+                                (string-append
+                                 (ly:number->string (car offset)) " "
+                                 (ly:number->string (cdr offset)) " translate\n"
+                                 (ly:number->string angle) " rotate\n"
+                                 (ly:number->string (- x-off)) " "
+                                 (ly:number->string (- y-off)) " translate 0 setlinewidth\n"
+                                 (ly:number->string (- x-off len-left))  " "
+                                 (ly:number->string (+ y-off thick)) " moveto\n"
+                                 (ly:number->string (- x-off len-left))  " "
+                                 (ly:number->string y-off) " "
+                                 (ly:number->string thick) " 90 270 arc\n"
+                                 (ly:number->string (+ x-off len-right)) " "
+                                 (ly:number->string y-off) " "
+                                 (ly:number->string thick) " 270 90 arc\n"
+                                 " gsave fill grestore stroke"))
+               #}))
                (extent1 (ly:stencil-extent sten1 Y))
                (extent2 (ly:stencil-extent sten2 Y)))
           (ly:stencil-add

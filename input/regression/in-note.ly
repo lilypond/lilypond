@@ -5,6 +5,8 @@
 "
 }
 
+#(ly:set-option 'warning-as-error #t)
+
 #(set-default-paper-size "a6")
 \book {
   \relative c' {

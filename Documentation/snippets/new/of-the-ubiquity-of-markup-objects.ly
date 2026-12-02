@@ -61,8 +61,8 @@ dyn = #(make-dynamic-script #{ \markup \serif "DynamicText" #})
 
     \once \override TupletNumber.text = \markup "TupletNumber"
       \tuplet 3/2 {
-        \once \override NoteHead.stencil = #ly:text-interface::print
-        \once \override NoteHead.text = \markup \lower #0.5 "NoteHead"
+        \once \override NoteHead.stencil = #(lambda (grob)
+          (grob-interpret-markup grob #{ \markup \lower #0.5 "NoteHead" #}))
         c''8^\markup "TextScript"
 
         \once \override Rest.stencil = #(lambda (grob)

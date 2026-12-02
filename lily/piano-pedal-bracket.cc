@@ -101,15 +101,11 @@ Piano_pedal_bracket::print (SCM smob)
 ADD_INTERFACE (Piano_pedal_bracket,
                R"(
 The bracket of the piano pedal.  It can be tuned through the regular bracket
-properties.
+properties, which are listed in @code{piano-pedal-interface} instead of here;
+see the comment there.
                )",
 
                /* properties */
                R"(
-bound-padding
-bracket-flare
-dashed-edge
-edge-height
 pedal-text
-shorten-pair
                )");
