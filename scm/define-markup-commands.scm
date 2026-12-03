@@ -1938,9 +1938,10 @@ Draw embedded rhythmic pattern as specified by @var{music}.
 }
 @end lilypond
 
-Within @code{\\rhythm}, there is no time signature and no division in measures
-(as with @code{\\cadenzaOn}, @pxref{Unmetered music}).  Beaming must
-be added explicitly with the syntax explained in @ref{Manual beams}.
+Within @code{\\rhythm}, there is no meter by default (as with
+@code{\\senzaMisura}, @pxref{Time signature}), and @code{beamSenzaMisura} is
+set to @code{#f}, so beams must be added explicitly with the syntax explained
+in @ref{Manual beams}.
 
 @lilypond[verbatim,quote]
 \\markup {
@@ -1953,6 +1954,17 @@ be added explicitly with the syntax explained in @ref{Manual beams}.
 
 @lilypond[verbatim,quote]
 \\markup \\rhythm { \\stemDown 8 16 8 }
+@end lilypond
+
+@code{\\time} can be used to set a meter.
+
+@lilypond[verbatim,quote]
+\\markup \\wordwrap {
+  For years afterward, he rode only that elevator (was it
+  \\rhythm { \\time 3/4 4. 16 16 8 8 } or was it
+  \\rhythm { \\time 6/8 4. 16 16 8 8 } that haunted him?)
+  but he never heard the siren in that shaft again.
+}
 @end lilypond
 
 @code{\\rhythm} works by creating a @code{StandaloneRhythmVoice} context,
@@ -1980,8 +1992,14 @@ apply global tweaks to the output by using a @code{\\layout} block.
               }
               \new StandaloneRhythmVoice \with {
                 \magnifyStaff #(magstep font-size)
+              } {
+                % Omitting the initial LeftEdge was added to avoid regressions
+                % in horizontal spacing when Time_signature_engraver is present.
+                % A TimeSignature triggers Break_align_engraver to create a
+                % LeftEdge, and a LeftEdge affects spacing.
+                \once \omit Staff.LeftEdge
+                #music
               }
-              { #music }
             }
           #})
          (stil (interpret-markup layout props mkup)))

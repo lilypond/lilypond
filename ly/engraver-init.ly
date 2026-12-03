@@ -1730,12 +1730,12 @@ accommodated for typesetting a piece in Kievan style."
   \description "A @code{Score}-level context for use by
 @code{\\markup \\rhythm}."
   \alias Score
-  %% We want to avoid a notion of a measure in \markup \rhythm.  For
-  %% example, it can be used to notate 8 8 = \tuplet 3/2 { 4 8 },
-  %% (swing indication), and this doesn't mean anything on the time
-  %% signature of the score itself.  By design, beaming is manual
-  %% within \rhythm.
-  \cadenzaOn
+  %% By default, we want to avoid a notion of a measure in \markup \rhythm.
+  %% For example, it can be used to notate 8 8 = \tuplet 3/2 { 4 8 }, (swing
+  %% indication), and this doesn't mean anything on the time signature of the
+  %% score itself.
+  beamSenzaMisura = ##f
+  timeSignature = ##f
   \accepts StandaloneRhythmStaff
   \defaultchild StandaloneRhythmStaff
   %% Ensure consistent horizontal spacing across \rhythm snippets,
@@ -1752,12 +1752,16 @@ accommodated for typesetting a piece in Kievan style."
   \alias Staff
   \accepts StandaloneRhythmVoice
   \defaultchild StandaloneRhythmVoice
-  \remove Time_signature_engraver
-  %% Use the standard height of four spaces, but place the whole bar line above
-  %% the X axis because the X axis is the markup's baseline.
-  \override BarLine.bar-extent = #'(0.0 . 4.0)
-  \override BarLine.short-bar-extent = #'(1.0 . 3.0)
+  %% For bar lines and time signatures, use the standard height of four spaces,
+  %% but place them mostly above the X axis because the X axis is the markup's
+  %% baseline.  Lowering them by half by a staff space keeps the time signature
+  %% from sticking out above quarter-note stems, centers the denominator with
+  %% the note heads, and lets them descend about as much as the descenders in
+  %% regular text.
+  \override BarLine.bar-extent = #'(-0.5 . 3.5)
+  \override BarLine.short-bar-extent = #'(0.5 . 2.5)
   \override StaffSymbol.line-count = 0
+  \override TimeSignature.extra-offset = #'(0 . 1.5)
   squashedPosition = 1  % place note heads in the bottom space
 }
 

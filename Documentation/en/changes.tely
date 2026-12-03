@@ -213,6 +213,20 @@ None so far.
 @itemize
 
 @item
+@code{\markup \rhythm} now supports time signatures.
+
+@lilypond[quote,verbatim]
+\markup {
+  Lo!
+  \rhythm { \time 6/8 \*12 8 }
+}
+@end lilypond
+
+To enable this, the default timing mode inside @code{\markup
+\rhythm} has been changed from @code{\cadenzaOn} to
+@code{\senzaMisura}; most users should notice no difference.
+
+@item
 Setting the new context property @code{beamSenzaMisura} to
 @code{#f} prevents automatic beaming in free time without
 disabling it in general.
