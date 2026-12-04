@@ -24,7 +24,7 @@
 ;; (ly:regex-... functions).
 
 (define (string-regexp-substitute a b str)
-  (regexp-substitute/global #f a str 'pre b 'post))
+  (ly:regex-replace (ly:make-regex a) str b))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;; globals
