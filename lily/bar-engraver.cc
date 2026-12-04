@@ -39,18 +39,18 @@
 #include <string>
 #include <vector>
 
-enum class BarType
+enum class Bar_type
 {
   // from low to high priority
-  NONE = 0,
-  UNDERLYING_REPEAT,
-  UNDERLYING_CAESURA,
-  SUBMEASURE,
-  MEASURE,
-  CAESURA,
-  SECTION,
-  FINE,
-  REPEAT
+  none = 0,
+  underlying_repeat,
+  underlying_caesura,
+  submeasure,
+  measure,
+  caesura,
+  section,
+  fine,
+  repeat
 };
 
 class Bar_engraver final : public Engraver
@@ -231,14 +231,14 @@ Bar_engraver::calc_bar_type () const
   // maintaining.  Varying the position of a caesura/phrase bar might be a good
   // reason to do it, but that is easy enough to do with two layers (as seen).
   constexpr auto types_by_priority = std::array {
-    BarType::REPEAT,             //
-    BarType::FINE,               //
-    BarType::SECTION,            //
-    BarType::CAESURA,            //
-    BarType::MEASURE,            //
-    BarType::SUBMEASURE,         //
-    BarType::UNDERLYING_CAESURA, //
-    BarType::UNDERLYING_REPEAT,  //
+    Bar_type::repeat,             //
+    Bar_type::fine,               //
+    Bar_type::section,            //
+    Bar_type::caesura,            //
+    Bar_type::measure,            //
+    Bar_type::submeasure,         //
+    Bar_type::underlying_caesura, //
+    Bar_type::underlying_repeat,  //
   };
 
   for (const auto layer : types_by_priority)
@@ -270,7 +270,7 @@ Bar_engraver::calc_bar_type () const
 
       switch (layer)
         {
-        case BarType::REPEAT:
+        case Bar_type::repeat:
           // TODO: Move this jenga tower into a Scheme callback if further
           // customizability is desired.  The number of dimensions makes it a
           // hassle to maintain a built-in context property for every
@@ -316,12 +316,12 @@ Bar_engraver::calc_bar_type () const
             }
           break;
 
-        case BarType::FINE:
+        case Bar_type::fine:
           if (fine_listener_.heard ())
             read_bar (ly_symbol2scm ("fineBarType"));
           break;
 
-        case BarType::SECTION:
+        case Bar_type::section:
           // Gould writes that "[a] thin double barline ... marks the written
           // end of the music when this is not the end of the piece" (Behind
           // Bars, p.240).  Although it would be fairly easy to implement that
@@ -332,12 +332,12 @@ Bar_engraver::calc_bar_type () const
             read_bar (ly_symbol2scm ("sectionBarType"));
           break;
 
-        case BarType::CAESURA:
+        case Bar_type::caesura:
           if (caesura_ev_)
             read_caesura_bar (ly_symbol2scm ("bar-line"));
           break;
 
-        case BarType::MEASURE:
+        case Bar_type::measure:
           if (!first_time_
               && from_scm<bool> (get_property (this, "measureStartNow")))
             {
@@ -345,7 +345,7 @@ Bar_engraver::calc_bar_type () const
             }
           break;
 
-        case BarType::SUBMEASURE:
+        case Bar_type::submeasure:
           if (!first_time_
               && from_scm<bool> (get_property (this, "submeasureBarsEnabled"))
               && is_at_submeasure_division ())
@@ -354,12 +354,12 @@ Bar_engraver::calc_bar_type () const
             }
           break;
 
-        case BarType::UNDERLYING_CAESURA:
+        case Bar_type::underlying_caesura:
           if (caesura_ev_)
             read_caesura_bar (ly_symbol2scm ("underlying-bar-line"));
           break;
 
-        case BarType::UNDERLYING_REPEAT:
+        case Bar_type::underlying_repeat:
           if (underlying_repeat_listener_.heard ())
             read_bar (ly_symbol2scm ("underlyingRepeatBarType"));
           break;

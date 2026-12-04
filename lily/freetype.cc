@@ -192,7 +192,7 @@ ly_FT_add_outline_to_skyline (Lazy_skyline_pair *lazy,
   // TrueType and PS fonts have opposite ideas about contour
   // orientation.
   bool is_tt = get_font_format (face) == "TrueType";
-  auto orientation = is_tt ? Orientation::CW : Orientation::CCW;
+  auto orientation = is_tt ? Orientation::cw : Orientation::ccw;
 
   Path_interpreter interpreter (lazy, transform, orientation);
   FT_Outline *outline = &(face->glyph->outline);

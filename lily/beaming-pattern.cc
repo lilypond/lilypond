@@ -580,11 +580,11 @@ Beaming_options::get_strictness (Context const *context)
 {
   SCM s = get_property (context, "strictBeatBeaming");
   if (scm_is_eq (s, ly_symbol2scm ("on-beat")))
-    return Strictness::ON_BEAT;
+    return Strictness::on_beat;
   else if (from_scm<bool> (s))
-    return Strictness::STRICT;
+    return Strictness::strict;
   else
-    return Strictness::LOOSE;
+    return Strictness::loose;
 }
 
 // N.B. Defaulted and derived values should be kept in sync with auto-beam.scm

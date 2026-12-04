@@ -27,8 +27,8 @@
 
 enum class Orientation
 {
-  CCW = -1, // counterclockwise
-  CW = 1,   // clockwise
+  ccw = -1, // counterclockwise
+  cw = 1,   // clockwise
 };
 
 class Lazy_skyline_pair
@@ -54,7 +54,7 @@ public:
                             Offset p1, Offset p2)
   {
     const auto seg = Drul_array {tr (p1), tr (p2)};
-    if ((seg[LEFT][a_] > seg[RIGHT][a_]) == (orientation == Orientation::CCW))
+    if ((seg[LEFT][a_] > seg[RIGHT][a_]) == (orientation == Orientation::ccw))
       {
         per_dir_todo_[(a_ == X_AXIS) ? UP : LEFT].push_back (seg);
       }
@@ -102,7 +102,7 @@ public:
                    Offset (b[X_AXIS][RIGHT], b[Y_AXIS][DOWN])};
     for (int i = 0; i < 4; i++)
       {
-        add_contour_segment (tr, Orientation::CW, ps[i], ps[(i + 1) % 4]);
+        add_contour_segment (tr, Orientation::cw, ps[i], ps[(i + 1) % 4]);
       }
   }
 

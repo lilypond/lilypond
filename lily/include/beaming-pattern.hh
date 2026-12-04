@@ -38,14 +38,14 @@ struct Beaming_options
 public:
   enum class Strictness : unsigned char
   {
-    LOOSE = 0,
-    ON_BEAT = 1,
-    STRICT = 2,
+    loose = 0,
+    on_beat = 1,
+    strict = 2,
   };
 
 public:
   bool subdivide_beams_ = false;
-  Strictness strictness_ = Strictness::LOOSE;
+  Strictness strictness_ = Strictness::loose;
   bool respect_incomplete_beams_ = false;
 
   SCM beat_structure_ = SCM_EOL;
@@ -71,10 +71,10 @@ public:
 
   void gc_mark () const;
 
-  bool is_strict_on_beat () const { return strictness_ != Strictness::LOOSE; }
+  bool is_strict_on_beat () const { return strictness_ != Strictness::loose; }
   bool is_strict_off_beat () const
   {
-    return strictness_ == Strictness::STRICT;
+    return strictness_ == Strictness::strict;
   }
 
 private:

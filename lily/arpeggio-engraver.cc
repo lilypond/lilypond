@@ -36,9 +36,9 @@ namespace
 
 enum class Arpeggio_type
 {
-  NON_ARPEGGIATED = 0,
-  SLURRED,
-  ARPEGGIATED,
+  non_arpeggiated = 0,
+  slurred,
+  arpeggiated,
 };
 
 }
@@ -62,7 +62,7 @@ protected:
 private:
   Item *arpeggio_ = nullptr;
   Stream_event *arpeggio_event_ = nullptr;
-  Arpeggio_type arpeggio_type_ = Arpeggio_type::NON_ARPEGGIATED;
+  Arpeggio_type arpeggio_type_ = Arpeggio_type::non_arpeggiated;
 };
 
 Arpeggio_engraver::Arpeggio_engraver (Context *c)
@@ -75,7 +75,7 @@ Arpeggio_engraver::listen_arpeggio (Stream_event *ev)
 {
   if (assign_event_once (arpeggio_event_, ev))
     {
-      arpeggio_type_ = Arpeggio_type::ARPEGGIATED;
+      arpeggio_type_ = Arpeggio_type::arpeggiated;
     }
 }
 
@@ -84,7 +84,7 @@ Arpeggio_engraver::listen_chord_slur (Stream_event *ev)
 {
   if (assign_event_once (arpeggio_event_, ev))
     {
-      arpeggio_type_ = Arpeggio_type::SLURRED;
+      arpeggio_type_ = Arpeggio_type::slurred;
     }
 }
 
@@ -93,7 +93,7 @@ Arpeggio_engraver::listen_non_arpeggiato (Stream_event *ev)
 {
   if (assign_event_once (arpeggio_event_, ev))
     {
-      arpeggio_type_ = Arpeggio_type::NON_ARPEGGIATED;
+      arpeggio_type_ = Arpeggio_type::non_arpeggiated;
     }
 }
 
@@ -137,9 +137,9 @@ Arpeggio_engraver::process_music ()
         switch (arpeggio_type_)
           {
             // clang-format off
-          case Arpeggio_type::NON_ARPEGGIATED: return "ChordBracket";
-          case Arpeggio_type::SLURRED: return "ChordSlur";
-          case Arpeggio_type::ARPEGGIATED: return "Arpeggio";
+          case Arpeggio_type::non_arpeggiated: return "ChordBracket";
+          case Arpeggio_type::slurred: return "ChordSlur";
+          case Arpeggio_type::arpeggiated: return "Arpeggio";
             // clang-format on
           }
         abort ();
