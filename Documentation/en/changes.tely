@@ -94,6 +94,21 @@ music from moving before grace material in parallel contexts.
 >>
 @end lilypond
 
+@item
+Scheme performers created with @code{make-performer} can now
+directly generate MIDI messages.  Functions
+@code{midi-announce-@/controller},
+@code{midi-announce-@/controller-14bit}, @code{midi-announce-rpn},
+@code{midi-announce-nrpn},
+@code{midi-announce-@/pitch-bend-@/range},
+@code{midi-announce-@/pitch-bend},
+@code{midi-announce-@/channel-@/pressure},
+@code{midi-announce-@/program-@/change},
+@code{midi-announce-@/gm-system-on} generate particular MIDI
+messages; lower-level procedures with a name starting with
+@code{ly:performer-@/announce-} can generate other channel, meta,
+and sysex messages.  Among other uses, this makes it possible to
+adapt LilyPond's output for use with specific MIDI devices.
 
 @item
 Book and bookpart expressions now have different and separate
