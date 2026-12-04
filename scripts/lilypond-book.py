@@ -389,7 +389,7 @@ def system_in_directory(cmd_str, directory, log_file):
         output_location = open(log_file + '.log', 'w', encoding='utf-8')
 
     try:
-        subprocess.run(cmd_str, stdout=output_location,
+        subprocess.run(cmd_str, stdin=subprocess.DEVNULL, stdout=output_location,
                        stderr=output_location, cwd=directory,
                        shell=True, check=True)
     except subprocess.CalledProcessError as e:
