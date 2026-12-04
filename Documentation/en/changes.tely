@@ -675,6 +675,13 @@ until now.
 @itemize
 
 @item
+@command{lilypond-book} has a new option,
+@option{--quote-log-on-failure=@var{n}}, which when
+@option{--redirect-lilypond-output} is also used, copies up to
+@var{n} lines of the log file to the terminal if the
+@command{lilypond} run fails.
+
+@item
 @code{\breakAlignInsert} has been changed into an override.  That
 means that all of the prefixes @code{\temporary}, @code{\once},
 and @code{\undo} now work with it.  It also means that to get the

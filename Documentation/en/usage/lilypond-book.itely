@@ -1293,6 +1293,11 @@ Create PDF snippet files.  If not set, only PNG and EPS files are produced.
 Use this option if you want to directly embed PDF files into @LaTeX{} or
 Texinfo files.
 
+@item --quote-log-on-failure=@var{n}
+When @code{--redirect-lilypond-output} is used, if the
+@command{lilypond} run fails, copy up to @var{n} lines from its
+log file to the terminal.
+
 @item --redirect-lilypond-output
 By default, logging output is displayed on the terminal.  This option
 redirects all output to log files in the same directory as the source

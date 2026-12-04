@@ -249,6 +249,16 @@ def get_option_parser():
                  dest='process_cmd',
                  default='')
 
+    p.add_option('--quote-log-on-failure',
+                 help=_("if the lilypond run fails, copy up to this number "
+                        "of lines from its log file to the standard error "
+                        "stream"),
+                 metavar=_("LINES"),
+                 action='store',
+                 dest='quote_log_num_lines',
+                 type='int',
+                 default=0)
+
     p.add_option('--redirect-lilypond-output',
                  help=_("redirect lilypond output messages to log files"),
                  action='store_true',
@@ -372,28 +382,54 @@ def command_name(cmd):
     return os.path.basename(cmd)
 
 
-def system_in_directory(cmd_str, directory, log_file):
+def quote_log(log_path, lines):
+    """Print the tail of a log file to stderr, to diagnose a failed run."""
+    try:
+        with open(log_path, 'r', encoding='utf-8', errors='replace') as f:
+            tail = f.readlines()
+            total_lines = len(tail)
+            tail = tail[-lines:]
+            lines = len(tail)
+    except OSError:
+        return
+    sys.stderr.write(f'{log_path}:{total_lines - lines + 1}-{total_lines}:\n'
+                     '\n> ')
+    sys.stderr.write('> '.join(tail))
+    sys.stderr.write('\n') # in case there wasn't one
+
+
+def system_in_directory(cmd_str, directory, input_base_name):
     """Execute a command in a different directory."""
 
     ly.progress(_("Changing directory to '%s'" % directory))
     if ly.is_verbose():
         ly.progress(_("Invoking `%s\'") % cmd_str)
     elif global_options.redirect_output:
-        ly.progress(_("Processing %s.ly") % log_file)
+        ly.progress(_("Processing %s.ly") % input_base_name)
     else:
         name = command_name(cmd_str)
         ly.progress(_("Running %s...") % name)
 
-    output_location = None
+    log_path = None
+    log_file = None
     if global_options.redirect_output:
-        output_location = open(log_file + '.log', 'w', encoding='utf-8')
+        log_path = input_base_name + '.log'
+        log_file = open(log_path, 'w', encoding='utf-8')
 
+    success = False
     try:
-        subprocess.run(cmd_str, stdin=subprocess.DEVNULL, stdout=output_location,
-                       stderr=output_location, cwd=directory,
-                       shell=True, check=True)
+        subprocess.run(cmd_str, stdin=subprocess.DEVNULL, stdout=log_file,
+                       stderr=log_file, cwd=directory, shell=True, check=True)
+        success = True
     except subprocess.CalledProcessError as e:
         sys.stderr.write("%s\n" % e)
+
+    if log_file is not None:
+        log_file.close()
+
+    if not success:
+        if global_options.quote_log_num_lines and log_path:
+            quote_log(log_path, global_options.quote_log_num_lines)
         sys.exit(1)
 
 
