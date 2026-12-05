@@ -24,10 +24,10 @@
             (font
              (ly:paper-get-font layout
                                 (cons '((font-encoding . fetaMusic)) props)))
-            ;; Get the stencil procedure from ly:grob-basic-properties.
-            ;; If any, use it to create the stencil.
-            (function (assoc-get 'stencil (ly:grob-basic-properties grob)))
-            (stencil (if function (function grob) point-stencil))
+            ;; Get the stencil or callback from ly:grob-basic-properties.
+            ;; If a callback, use it to create a stencil.
+            (stil-or-cb (assoc-get 'stencil (ly:grob-basic-properties grob)))
+            (stencil (or (ly:unpure-call stil-or-cb grob) point-stencil))
             ;; Get the grob name and create a text stencil.
             ;; Read out the y-length for later translation.
             (grob-name (grob::name grob))
@@ -58,7 +58,7 @@
              (ly:stencil-translate-axis red-dot (/ red-dot-length -2) X)))
        ;; If there's a grob with a stencil -procedure and a valid stencil is
        ;; created, add red-dot-stil and an optional text stencil.
-       (if (and function (ly:stencil? stencil) (grob::is-live? grob))
+       (if (and stil-or-cb (ly:stencil? stencil) (grob::is-live? grob))
            (ly:grob-set-property!
             grob 'stencil
             (ly:stencil-add stencil
@@ -125,8 +125,8 @@ To avoid bleeding-overs, any context has to be initiated explicitly."
 
 #(define addDot
    (lambda (grob)
-     (let* ((function (assoc-get 'stencil (ly:grob-basic-properties grob)))
-            (stencil (if function (function grob) point-stencil))
+     (let* ((stil-or-cb (assoc-get 'stencil (ly:grob-basic-properties grob)))
+            (stencil (or (ly:unpure-call stil-or-cb grob) point-stencil))
             (layout (ly:grob-layout grob))
             (props (layout-extract-page-properties layout))
             (font
@@ -137,7 +137,7 @@ To avoid bleeding-overs, any context has to be initiated explicitly."
             (red-dot-length (interval-length (ly:stencil-extent red-dot X)))
             (red-dot-stil
              (ly:stencil-translate-axis red-dot (/ red-dot-length -2) X)))
-       (if (and function (ly:stencil? stencil) (grob::is-live? grob))
+       (if (and stil-or-cb (ly:stencil? stencil) (grob::is-live? grob))
            (ly:grob-set-property! grob 'stencil
                                   (ly:stencil-add
                                    stencil
