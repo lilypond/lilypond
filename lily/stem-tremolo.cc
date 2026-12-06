@@ -202,6 +202,44 @@ stroke_group_extent (Grob *me)
   return std::max (strokes - 1, 0) * Stem_tremolo::get_beam_translation (me);
 }
 
+/* The range that the strokes on a beamed stem can occupy, estimated before
+   the beam is positioned.  The strokes are never closer to the note head
+   than innermost_stroke_limit allows, and never further from it than just
+   inside the beam (see y_offset).  The stem end is not yet known,
+   so take whichever of its estimate and its ideal end for the beam is
+   further from the head.  */
+static Interval
+pure_beamed_extent (Grob *me)
+{
+  Item *stem = unsmob<Item> (get_object (me, "stem"));
+  Direction dir = get_grob_direction (me);
+  Grob *head = Stem::extremal_heads (stem)[dir];
+  Interval ph = stem->pure_y_extent (stem, 0, INT_MAX);
+  if (!head || ph.is_empty ())
+    return Interval ();
+
+  Real translation = Stem_tremolo::get_beam_translation (me);
+  // The slope is not known yet either; estimate it as pure_height does.
+  Real stack
+    = Stem_tremolo::untranslated_stencil (me, 0.35).extent (Y_AXIS).length ();
+  Real stroke = stack - stroke_group_extent (me);
+
+  Real near_edge = innermost_stroke_limit (me, dir) - dir * stroke / 2;
+
+  Real stem_end = ph[dir];
+  Stem_info si = Stem::get_stem_info (stem);
+  if (dir * si.ideal_y_ > dir * stem_end)
+    stem_end = si.ideal_y_;
+  int beam_count = Stem::beam_multiplicity (stem).length () + 1;
+  Real far_edge = stem_end - dir * std::max (beam_count, 1) * translation
+                  + dir * stroke / 2;
+
+  Interval range;
+  range.add_point (near_edge);
+  range.add_point (far_edge);
+  return range;
+}
+
 MAKE_SCHEME_CALLBACK (Stem_tremolo, pure_height,
                       "ly:stem-tremolo::pure-height", 1);
 SCM
@@ -217,29 +255,16 @@ Stem_tremolo::pure_height (SCM smob)
   if (!stem)
     return to_scm (s1.extent (Y_AXIS));
 
-  Direction dir = get_grob_direction (me);
-
   Spanner *beam = Stem::get_beam (stem);
 
   if (!beam)
     return to_scm (s1.extent (Y_AXIS));
 
-  Interval ph = stem->pure_y_extent (stem, 0, INT_MAX);
-  if (ph.is_empty ()) // This should not really happen but does
+  // Centered, to go with pure_calc_y_offset (see y_offset).
+  Interval range = pure_beamed_extent (me);
+  if (range.is_empty ())
     return to_scm (s1.extent (Y_AXIS));
-
-  Stem_info si = Stem::get_stem_info (stem);
-  ph[-dir] = si.shortest_y_;
-  if (ph.is_empty ()) // This should not really happen either
-    return to_scm (s1.extent (Y_AXIS));
-
-  int beam_count = Stem::beam_multiplicity (stem).length () + 1;
-  Real beam_translation = get_beam_translation (me);
-
-  ph = ph - dir * std::max (beam_count, 1) * beam_translation;
-  ph = ph - ph.center (); // TODO: this nullifies the previous line?!?
-
-  return to_scm (ph);
+  return to_scm (range - range.center ());
 }
 
 MAKE_SCHEME_CALLBACK (Stem_tremolo, width, "ly:stem-tremolo::width", 1);
@@ -263,7 +288,7 @@ Stem_tremolo::vertical_length (Grob *me)
 }
 
 /* Whether the stem is fitted to the tremolo strokes: strokes on the stem of
-   a half or quarter note without a beam.  */
+   a half note or shorter, beamed or without flags.  */
 bool
 Stem_tremolo::fits_stem (Grob *me)
 {
@@ -272,8 +297,9 @@ Stem_tremolo::fits_stem (Grob *me)
     return false;
   if (Stem::duration_log (stem) < 1)
     return false;
-  // Beamed stems and stems with flags are not fitted yet.
-  if (Stem::get_beam (stem) || Stem::duration_log (stem) >= 3)
+  // Stems with flags are not fitted yet.
+  bool flagged = Stem::duration_log (stem) >= 3 && !Stem::get_beam (stem);
+  if (flagged)
     return false;
   if (!Stem::head_count (stem))
     return false;
@@ -287,6 +313,40 @@ stroke_inset (Grob *me)
 {
   Grob *stem = unsmob<Grob> (get_object (me, "stem"));
   return Staff_symbol_referencer::staff_space (stem);
+}
+
+/* The nearest to the note head that the inner edge of the innermost beam
+   may be on a beamed stem with direction DIR, in staff-space-scaled units:
+   beyond the innermost stroke (see innermost_stroke_limit), the strokes
+   themselves, and the gap between two strokes.  It does not read the
+   direction of the stem, which Beam::consider_auto_knees has yet to set
+   when it calls this.  -DIR * infinity if there is no head.  */
+Real
+Stem_tremolo::innermost_beam_limit (Grob *me, Direction dir)
+{
+  Grob *stem = unsmob<Grob> (get_object (me, "stem"));
+  Real ss = Staff_symbol_referencer::staff_space (stem);
+  Real translation = get_beam_translation (me);
+  Real thickness
+    = from_scm<double> (get_property (me, "beam-thickness"), 0.48) * ss;
+  return innermost_stroke_limit (me, dir)
+         + dir * (stroke_group_extent (me) + translation - thickness / 2);
+}
+
+/* The free stem length, from the center of the extremal note head to the
+   innermost beam, that the strokes on a beamed stem need (see
+   innermost_beam_limit).  */
+Real
+Stem_tremolo::beamed_free_length (Grob *me)
+{
+  Grob *stem = unsmob<Grob> (get_object (me, "stem"));
+  Direction dir = get_grob_direction (stem);
+  Grob *head = Stem::extremal_heads (stem)[dir];
+  if (!head)
+    return 0.0;
+  Real ss = Staff_symbol_referencer::staff_space (stem);
+  Real head_y = Staff_symbol_referencer::get_position (head) * ss / 2;
+  return dir * (innermost_beam_limit (me, dir) - head_y);
 }
 
 /* The position of the outermost tremolo stroke on an unbeamed stem whose
@@ -443,14 +503,16 @@ Stem_tremolo::y_offset (Grob *me, bool pure)
 
   if (pure && beam)
     {
-      Interval ph = stem->pure_y_extent (stem, 0, INT_MAX);
-      Stem_info si = Stem::get_stem_info (stem);
-      ph[-dir] = si.shortest_y_;
-
-      return (ph - dir * std::max (beam_count, 1) * beam_translation)[dir]
-             - dir * 0.5 * me->pure_y_extent (me, 0, INT_MAX).length ();
+      // The center of the estimated range; pure_height is centered on it.
+      Interval range = pure_beamed_extent (me);
+      if (!range.is_empty ())
+        return range.center ();
     }
 
+  // On a beamed stem, this leaves the gap between two strokes to the
+  // innermost beam, so that the strokes follow the slope of the beam.  The
+  // stem lengths for the beam (Stem::calc_stem_info) keep the strokes clear
+  // of the note head.
   Real end_y = (pure ? stem->pure_y_extent (stem, 0, INT_MAX)[dir]
                      : stem->extent (stem, Y_AXIS)[dir])
                - dir * std::max (beam_count, 1) * beam_translation

@@ -147,6 +147,9 @@ private:
   std::vector<Slice> beam_multiplicity_;
   std::vector<bool> is_normal_;
   std::vector<Real> base_lengths_;
+  // Whether any stem has a stem tremolo.
+  bool has_tremolo_;
+  Real knee_feasible_slope (Real slope) const;
   std::vector<Real> stem_xpositions_;
   std::vector<Real> stem_ypositions_;
 

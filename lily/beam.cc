@@ -57,6 +57,7 @@
 #include "staff-symbol.hh"
 #include "staff-symbol-referencer.hh"
 #include "stem.hh"
+#include "stem-tremolo.hh"
 #include "stream-event.hh"
 #include "warn.hh"
 
@@ -1115,6 +1116,68 @@ Beam::set_stem_directions (Grob *me, Direction d)
   this routine should take into account the stemlength scoring
   of a possible knee/nonknee beam.
 */
+/* Whether the stem tremolos of STEMS leave room for the beam in GAP, the gap
+   of a knee, with the stems below the gap pointing up and those above it
+   down, as consider_auto_knees would set them.  On a kneed beam, the strokes
+   of both directions need room between their note heads and the beam (see
+   Stem_tremolo::innermost_beam_limit), including room from the ledger lines
+   towards the staff.  Without that room, beam quanting finds no valid
+   position; an unkneed beam, even a steep one, is better.
+
+   The strokes of the up-stems lie below the beam and those of the
+   down-stems above it, so they need not fit above each other: if all the
+   up-stems are on one side of the down-stems, a sloped beam gives each
+   group its room at its own end.  Its rise is limited by the
+   tremolo-knee-rise detail, in staff spaces, since the horizontal distances
+   are not known yet.  If the stem directions alternate, no slope helps all
+   of them, so such a beam is kneed only if a horizontal beam fits.  */
+static bool
+tremolos_fit_knee (Grob *me, const std::vector<Grob *> &stems,
+                   const std::vector<Interval> &head_extents, Grob *common,
+                   Interval gap)
+{
+  // The lowest and highest positions that the outer edges of the beams may
+  // take.
+  Interval room (-infinity_f, infinity_f);
+  bool has_tremolo = false;
+  int direction_changes = 0;
+  Direction last_dir = CENTER;
+  for (vsize i = 0; i < stems.size (); i++)
+    {
+      if (head_extents[i].is_empty ())
+        continue;
+      Direction d = (head_extents[i].center () < gap.center ()) ? UP : DOWN;
+      if (last_dir && d != last_dir)
+        direction_changes++;
+      last_dir = d;
+
+      Grob *trem = unsmob<Grob> (get_object (stems[i], "tremolo-flag"));
+      if (!trem || !Stem_tremolo::fits_stem (trem))
+        continue;
+      has_tremolo = true;
+      Real limit = Stem_tremolo::innermost_beam_limit (trem, d)
+                   + stems[i]->pure_relative_y_coordinate (common, 0, INT_MAX);
+      room[-d] = d * std::max (d * room[-d], d * limit);
+    }
+  if (!has_tremolo)
+    return true;
+
+  Real beams
+    = Beam::get_beam_thickness (me)
+      + (Beam::get_beam_count (me) - 1) * Beam::get_beam_translation (me);
+  Real max_rise = 0.0;
+  if (direction_changes <= 1)
+    {
+      SCM details = get_property (me, "details");
+      max_rise
+        = from_scm<double> (ly_assoc_get (ly_symbol2scm ("tremolo-knee-rise"),
+                                          details, SCM_EOL),
+                            1.0)
+          * Staff_symbol_referencer::staff_space (me);
+    }
+  return beams - (room[UP] - room[DOWN]) <= max_rise;
+}
+
 void
 Beam::consider_auto_knees (Grob *me)
 {
@@ -1186,7 +1249,8 @@ Beam::consider_auto_knees (Grob *me)
     = beam_thickness / 2 + (beam_count - 1) * beam_translation;
   Real threshold = from_scm<double> (scm) + height_of_beams;
 
-  if (max_gap_len > threshold)
+  if (max_gap_len > threshold
+      && tremolos_fit_knee (me, stems, head_extents_array, common, max_gap))
     {
       int j = 0;
       for (auto *const stem : stems)
@@ -1721,6 +1785,10 @@ Penalty for differences in stem lengths on a beam.
 Like @code{collision-padding}, for the beams of a chord tremolo, both for
 their position and for extending them past accidentals.  If unset,
 @code{collision-padding} is used.
+@item tremolo-knee-rise
+The largest rise of the beam, in staff spaces, that an automatic knee may
+need to fit the stem tremolos of the stems on either side; default@tie{}1.
+If the strokes need a steeper beam, the beam is not kneed.
 @end table
                )",
 

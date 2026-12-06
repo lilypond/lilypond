@@ -260,6 +260,7 @@ Beam_scoring_problem::init_instance_variables (Grob *me, Drul_array<Real> ys,
   */
   x_span_ = 0.0;
   is_knee_ = false;
+  has_tremolo_ = false;
   normal_stem_count_ = 0;
   for (vsize i = 0; i < beams.size (); i++)
     {
@@ -306,6 +307,7 @@ Beam_scoring_problem::init_instance_variables (Grob *me, Drul_array<Real> ys,
           Stem_info si (Stem::get_stem_info (s));
           si.scale (1 / staff_space_);
           stem_infos_.push_back (si);
+          has_tremolo_ |= bool (unsmob<Grob> (get_object (s, "tremolo-flag")));
           chord_start_y_.push_back (Stem::chord_start_y (s));
           dirs_found[si.dir_] = true;
 
@@ -790,6 +792,23 @@ Beam_scoring_problem::shift_region_to_valid ()
   Real beam_dy = unquanted_y_[RIGHT] - unquanted_y_[LEFT];
   Real slope = x_span_ != 0.0 ? beam_dy / x_span_ : 0.0;
 
+  /* On a kneed beam with stem tremolos, the strokes of the up-stems and the
+     down-stems may need more room than the beam leaves between them at the
+     damped slope (see tremolos_fit_knee in beam.cc).  Change the slope as
+     little as needed, keeping the middle of the beam, so that the shift below
+     finds a position.  Other beams keep the old behavior.  */
+  if (is_knee_ && has_tremolo_)
+    {
+      Real feasible = knee_feasible_slope (slope);
+      if (feasible != slope)
+        {
+          Real middle = (unquanted_y_[LEFT] + unquanted_y_[RIGHT]) / 2;
+          slope = feasible;
+          beam_dy = slope * x_span_;
+          unquanted_y_ = {middle - beam_dy / 2, middle + beam_dy / 2};
+        }
+    }
+
   /*
     Shift the positions so that we have a chance of finding good
     quants (i.e. no short stem failures.)
@@ -1115,6 +1134,43 @@ Beam_scoring_problem::solve () const
     }
 
   return final_positions;
+}
+
+/* The slope nearest to SLOPE at which a beam can meet the shortest lengths
+   of all its stems; SLOPE itself if there is none.  An up-stem I and a
+   down-stem J leave room for the beam only if
+
+     c_I - s * x_I <= c_J - s * x_J,
+
+   where c is the shortest stem end and x the stem position, which bounds
+   the slope s from one side.  */
+Real
+Beam_scoring_problem::knee_feasible_slope (Real slope) const
+{
+  std::vector<Real> ends;
+  for (vsize i = 0; i < stem_infos_.size (); i++)
+    ends.push_back (stem_infos_[i].shortest_y_ + stem_ypositions_[i]);
+
+  Interval slopes (-infinity_f, infinity_f);
+  for (vsize i = 0; i < stem_infos_.size (); i++)
+    for (vsize j = 0; j < stem_infos_.size (); j++)
+      {
+        if (stem_infos_[i].dir_ != UP || stem_infos_[j].dir_ != DOWN)
+          continue;
+        Real dx = stem_xpositions_[j] - stem_xpositions_[i];
+        // Leave the shift a little room, so that rounding errors do not
+        // empty the single feasible position at the limiting slope.
+        Real dc = ends[j] - ends[i] - parameters_.BEAM_EPS;
+        if (dx > 0.0)
+          slopes[UP] = std::min (slopes[UP], dc / dx);
+        else if (dx < 0.0)
+          slopes[DOWN] = std::max (slopes[DOWN], dc / dx);
+        else if (dc < 0.0)
+          return slope;
+      }
+  if (slopes.is_empty ())
+    return slope;
+  return std::clamp (slope, slopes[DOWN], slopes[UP]);
 }
 
 void

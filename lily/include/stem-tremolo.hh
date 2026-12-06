@@ -44,6 +44,8 @@ public:
   static bool fits_stem (Grob *me);
   static Real stroke_position (Grob *me, Real stem_end);
   static Real fitted_stem_end (Grob *me, Real stem_end);
+  static Real innermost_beam_limit (Grob *me, Direction dir);
+  static Real beamed_free_length (Grob *me);
 };
 
 #endif /* STEM_TREMOLO_HH */

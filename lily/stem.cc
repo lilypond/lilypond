@@ -557,8 +557,7 @@ Stem::internal_calc_stem_end_position (Grob *me, bool calc_beam)
   length *= from_scm<double> (get_property (me, "length-fraction"), 1.0);
 
   /* Tremolo strokes are fitted after the stem end is known (see below),
-     except on beamed stems and stems with flags, which still get the old
-     extra length.  */
+     except on stems with flags, which still get the old extra length.  */
   Grob *t_flag = unsmob<Grob> (get_object (me, "tremolo-flag"));
   bool placed_tremolo = t_flag && Stem_tremolo::fits_stem (t_flag);
   if (t_flag && !placed_tremolo
@@ -1202,14 +1201,12 @@ Stem::calc_stem_info (SCM smob)
             * staff_space * length_fraction)
          : 0.0);
 
-  Real height_of_my_trem = 0.0;
+  /* A tremolo needs a minimum free stem length, which replaces the free
+     length above if it is longer.  */
+  Real free_for_trem = 0.0;
   Grob *trem = unsmob<Grob> (get_object (me, "tremolo-flag"));
-  if (trem)
-    {
-      height_of_my_trem = Stem_tremolo::vertical_length (trem)
-                          /* hack a bit of space around the trem. */
-                          + beam_translation;
-    }
+  if (trem && Stem_tremolo::fits_stem (trem))
+    free_for_trem = Stem_tremolo::beamed_free_length (trem);
 
   /* UGH
      It seems that also for ideal minimum length, we must use
@@ -1221,8 +1218,8 @@ Stem::calc_stem_info (SCM smob)
   Real height_of_my_beams
     = beam_thickness + (beam_count - 1) * beam_translation;
 
-  Real ideal_minimum_length = ideal_minimum_free + height_of_my_beams
-                              + height_of_my_trem
+  Real ideal_minimum_length = std::max (ideal_minimum_free, free_for_trem)
+                              + height_of_my_beams
                               /* stem only extends to center of beam */
                               - 0.5 * beam_thickness;
 
@@ -1313,7 +1310,7 @@ Stem::calc_stem_info (SCM smob)
     }
 
   auto stem_end = [&] (Real free) {
-    Real length = std::max (free, height_of_my_trem)
+    Real length = std::max (free, free_for_trem)
                   + height_of_my_beams
                   /* stem only extends to center of beam */
                   - 0.5 * beam_thickness;
