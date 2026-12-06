@@ -377,6 +377,42 @@ Stem_tremolo::fitted_stem_end (Grob *me, Real stem_end)
   return dir * required > dir * stem_end ? required : stem_end;
 }
 
+/* The position of the outermost stroke of a note without a visible stem (a
+   whole note, or a note whose stem is not printed), in staff-space-scaled
+   units.  The strokes are placed as they would be on an unbeamed stem 2.5
+   staff spaces long, extended to the middle of the staff as stems are,
+   without lengthening it: rather, as the note moves away from the staff, the
+   strokes stop once they are centered on the staff.  They are kept clear of
+   the note head and its ledger lines.  */
+static Real
+stemless_stroke_position (Grob *me, Direction dir)
+{
+  Grob *stem = unsmob<Grob> (get_object (me, "stem"));
+  Grob *head = Stem::extremal_heads (stem)[dir];
+  Real ss = Staff_symbol_referencer::staff_space (stem);
+  Real half_space = ss / 2;
+  Real extent = stroke_group_extent (me);
+  auto further = [dir] (Real a, Real b) { return dir * a > dir * b ? a : b; };
+
+  // Shorter than a quarter-note stem, so that a single stroke is as close
+  // to the head as innermost_stroke_limit allows.
+  Real length = 2.5 * ss;
+  Real head_y
+    = head ? Staff_symbol_referencer::get_position (head) * half_space : 0.0;
+  Real stem_end = head_y + dir * length;
+  // As in Stem::internal_calc_stem_end_position.
+  if (!from_scm<bool> (get_property (stem, "no-stem-extend"))
+      && dir * stem_end < 0)
+    stem_end = 0.0;
+
+  Real y = stem_end - dir * ss;
+  Grob *staff = Staff_symbol_referencer::get_staff_symbol (stem);
+  Interval lines = staff ? Staff_symbol::line_span (staff) : Interval ();
+  if (!lines.is_empty ())
+    y = further (y, lines.center () * half_space + dir * extent / 2);
+  return further (y, innermost_stroke_limit (me, dir) + dir * extent);
+}
+
 Stencil
 Stem_tremolo::untranslated_stencil (Grob *me, Real slope)
 {
@@ -532,10 +568,18 @@ Stem_tremolo::y_offset (Grob *me, bool pure)
          is invisible */
       Real ss = Staff_symbol_referencer::staff_space (me);
       std::vector<int> nhp = Stem::note_head_positions (stem);
+      int strokes = from_scm (get_property (me, "flag-count"), 0);
       if (nhp.empty ())
         {
           me->warning (_ ("stem tremolo has no note heads"));
           end_y = 0.0;
+        }
+      else if (strokes > 0)
+        {
+          // The stencil is aligned on the stroke nearest the head (see
+          // untranslated_stencil), so convert from the outermost stroke.
+          end_y = stemless_stroke_position (me, dir)
+                  - dir * (strokes - 1) * beam_translation;
         }
       else
         {
