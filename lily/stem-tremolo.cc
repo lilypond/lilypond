@@ -689,6 +689,16 @@ Stem_tremolo::calc_direction (SCM smob)
   return to_scm (stemdir);
 }
 
+/* Whether STEM is not printed because its stencil is unset (as with \omit).
+   The stencil is not evaluated: that would call Stem::print, which needs the
+   final stem length.  */
+static bool
+stem_is_omitted (Grob *stem)
+{
+  SCM stencil = stem->internal_get_property_data (ly_symbol2scm ("stencil"));
+  return scm_is_false (stencil) || scm_is_null (stencil);
+}
+
 Real
 Stem_tremolo::y_offset (Grob *me, bool pure)
 {
@@ -698,8 +708,14 @@ Stem_tremolo::y_offset (Grob *me, bool pure)
 
   Direction dir = get_grob_direction (me);
   Spanner *beam = Stem::get_beam (stem);
+  // An unbeamed stem that is not printed (e.g., with \omit Stem, or on a
+  // TabStaff) has no end in its extent, but it has one in its pure extent,
+  // which ignores the stencil.  Decide it here, so that the pure and the
+  // real offset agree: both treat it like a stemless note below.  (A beamed
+  // stem has an end in both, where the beam is.)
+  bool omitted = !beam && stem_is_omitted (stem);
 
-  if (fits_stem (me) && !beam)
+  if (fits_stem (me) && !beam && !omitted)
     {
       Real half_space = Staff_symbol_referencer::staff_space (stem) / 2;
       Real fitted_end
@@ -722,8 +738,6 @@ Stem_tremolo::y_offset (Grob *me, bool pure)
 
       // The stem length was overridden, so the stem was not fitted to the
       // strokes.  Place them from the actual stem end, clear of any flag.
-      // An invisible stem (e.g., on a TabStaff) has no end; it is treated
-      // like a stemless note below.
       if (!std::isinf (actual_end))
         return actual_end
                - dir * std::max (stroke_inset (me), flag_clearance (me));
@@ -751,7 +765,7 @@ Stem_tremolo::y_offset (Grob *me, bool pure)
                - Stem::beam_end_corrective (stem);
 
   bool whole_note = Stem::duration_log (stem) <= 0;
-  if (whole_note || std::isinf (end_y))
+  if (whole_note || omitted || std::isinf (end_y))
     {
       /* we shouldn't position relative to the end of the stem since the stem
          is invisible */
@@ -765,10 +779,13 @@ Stem_tremolo::y_offset (Grob *me, bool pure)
         }
       else if (strokes > 0)
         {
-          // The stencil is aligned on the stroke nearest the head (see
-          // untranslated_stencil), so convert from the outermost stroke.
-          end_y = stemless_stroke_position (me, dir)
-                  - dir * (strokes - 1) * beam_translation;
+          end_y = stemless_stroke_position (me, dir);
+          // For a whole note, the stencil is aligned on the stroke nearest
+          // the head (see untranslated_stencil), so convert from the
+          // outermost stroke.  An invisible stem of a shorter note keeps
+          // the alignment on the outermost stroke.
+          if (whole_note)
+            end_y -= dir * (strokes - 1) * beam_translation;
         }
       else
         {
