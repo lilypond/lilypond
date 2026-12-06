@@ -147,6 +147,12 @@ private:
   std::vector<Slice> beam_multiplicity_;
   std::vector<bool> is_normal_;
   std::vector<Real> base_lengths_;
+  // For a stem tremolo whose strokes do not follow the slope of the beam:
+  // their slope, and half their width (zero if there is no such tremolo).
+  std::vector<Real> tremolo_slopes_;
+  std::vector<Real> tremolo_half_widths_;
+  std::vector<Direction> beam_edges_;
+  Real tremolo_extra_length (vsize i, Real beam_slope) const;
   // Whether any stem has a stem tremolo.
   bool has_tremolo_;
   Real knee_feasible_slope (Real slope) const;

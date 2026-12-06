@@ -47,6 +47,10 @@ public:
   static Real fitted_stem_end (Grob *me, Real stem_end);
   static Real innermost_beam_limit (Grob *me, Direction dir);
   static Real beamed_free_length (Grob *me);
+  static bool beam_independent_slope (Grob *me, Real *slope, Real *half_width);
+  static Real converging_extra (Real beam_slope, Real stroke_slope,
+                                Real half_width, Direction stem_dir,
+                                Direction beam_edge);
 };
 
 #endif /* STEM_TREMOLO_HH */

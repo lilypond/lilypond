@@ -36,6 +36,7 @@
 #include "note-head.hh"
 #include "output-def.hh"
 #include "pointer-group-interface.hh"
+#include "stem-tremolo.hh"
 #include "spanner.hh"
 #include "staff-symbol-referencer.hh"
 #include "stencil.hh"
@@ -307,7 +308,20 @@ Beam_scoring_problem::init_instance_variables (Grob *me, Drul_array<Real> ys,
           Stem_info si (Stem::get_stem_info (s));
           si.scale (1 / staff_space_);
           stem_infos_.push_back (si);
-          has_tremolo_ |= bool (unsmob<Grob> (get_object (s, "tremolo-flag")));
+
+          Real trem_slope = 0.0;
+          Real trem_half_width = 0.0;
+          Grob *trem = unsmob<Grob> (get_object (s, "tremolo-flag"));
+          has_tremolo_ |= bool (trem);
+          if (!trem
+              || !Stem_tremolo::beam_independent_slope (trem, &trem_slope,
+                                                        &trem_half_width))
+            trem_half_width = 0.0;
+          tremolo_slopes_.push_back (trem_slope);
+          tremolo_half_widths_.push_back (trem_half_width / staff_space_);
+          beam_edges_.push_back (s == edge_stems[LEFT]    ? LEFT
+                                 : s == edge_stems[RIGHT] ? RIGHT
+                                                          : CENTER);
           chord_start_y_.push_back (Stem::chord_start_y (s));
           dirs_found[si.dir_] = true;
 
@@ -819,7 +833,9 @@ Beam_scoring_problem::shift_region_to_valid ()
   for (vsize i = 0; i < stem_infos_.size (); i++)
     {
       // TODO - check for invisible here...
-      Real left_y = stem_infos_[i].shortest_y_ - slope * stem_xpositions_[i];
+      Real left_y = stem_infos_[i].shortest_y_
+                    + stem_infos_[i].dir_ * tremolo_extra_length (i, slope)
+                    - slope * stem_xpositions_[i];
 
       /*
         left_y is now relative to the stem S. We want relative to
@@ -1136,6 +1152,23 @@ Beam_scoring_problem::solve () const
   return final_positions;
 }
 
+/* How much longer than its shortest length stem I must be for a beam of
+   slope BEAM_SLOPE, because of a stem tremolo whose strokes do not follow
+   the beam: towards one end of the outermost stroke, the gap to the beam
+   narrows (see Stem_tremolo::y_offset).  BEAM_SLOPE is in staff spaces
+   over absolute X, as the configurations are; the stroke slope is in
+   absolute units.  The result is in staff spaces.  */
+Real
+Beam_scoring_problem::tremolo_extra_length (vsize i, Real beam_slope) const
+{
+  if (tremolo_half_widths_[i] == 0.0)
+    return 0.0;
+  Real absolute_slope = beam_slope * staff_space_;
+  return Stem_tremolo::converging_extra (absolute_slope, tremolo_slopes_[i],
+                                         tremolo_half_widths_[i],
+                                         stem_infos_[i].dir_, beam_edges_[i]);
+}
+
 /* The slope nearest to SLOPE at which a beam can meet the shortest lengths
    of all its stems; SLOPE itself if there is none.  An up-stem I and a
    down-stem J leave room for the beam only if
@@ -1143,13 +1176,16 @@ Beam_scoring_problem::solve () const
      c_I - s * x_I <= c_J - s * x_J,
 
    where c is the shortest stem end and x the stem position, which bounds
-   the slope s from one side.  */
+   the slope s from one side.  The stroke convergence (tremolo_extra_length)
+   is taken at SLOPE: it is small and changes little with the slope.  */
 Real
 Beam_scoring_problem::knee_feasible_slope (Real slope) const
 {
   std::vector<Real> ends;
   for (vsize i = 0; i < stem_infos_.size (); i++)
-    ends.push_back (stem_infos_[i].shortest_y_ + stem_ypositions_[i]);
+    ends.push_back (stem_infos_[i].shortest_y_
+                    + stem_infos_[i].dir_ * tremolo_extra_length (i, slope)
+                    + stem_ypositions_[i]);
 
   Interval slopes (-infinity_f, infinity_f);
   for (vsize i = 0; i < stem_infos_.size (); i++)
@@ -1196,8 +1232,10 @@ Beam_scoring_problem::score_stem_lengths (Beam_configuration *config) const
       Stem_info info = stem_infos_[i];
       Direction d = info.dir_;
 
-      score[d] += limit_penalty
-                  * std::max (0.0, (d * (info.shortest_y_ - current_y)));
+      Real slope = dx != 0.0 ? (config->y[RIGHT] - config->y[LEFT]) / dx : 0.0;
+      Real shortest_y = info.shortest_y_ + d * tremolo_extra_length (i, slope);
+      score[d]
+        += limit_penalty * std::max (0.0, (d * (shortest_y - current_y)));
 
       Real ideal_diff = d * (current_y - info.ideal_y_);
       Real ideal_score = shrink_extra_weight (ideal_diff, 1.5);

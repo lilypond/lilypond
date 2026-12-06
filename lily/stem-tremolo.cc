@@ -46,6 +46,28 @@ Stem_tremolo::calc_cross_staff (SCM smob)
   return get_property (stem, "cross-staff");
 }
 
+/* The slope of BEAM, from its quantized positions.  The positions are in
+   staff spaces, but the strokes are drawn with dy = slope * dx in absolute
+   units (see raw_stencil), so convert dy to absolute units.  */
+static Real
+beam_slope (Spanner *beam)
+{
+  Real dy = 0;
+  SCM s = get_property (beam, "quantized-positions");
+  if (is_number_pair (s))
+    dy = (-from_scm<double> (scm_car (s)) + from_scm<double> (scm_cdr (s)))
+         * Staff_symbol_referencer::staff_space (beam);
+
+  Grob *s2 = Beam::last_normal_stem (beam);
+  Grob *s1 = Beam::first_normal_stem (beam);
+
+  Grob *common = s1->common_refpoint (s2, X_AXIS);
+  Real dx = s2->relative_coordinate (common, X_AXIS)
+            - s1->relative_coordinate (common, X_AXIS);
+
+  return dx != 0.0 ? dy / dx : 0;
+}
+
 MAKE_SCHEME_CALLBACK (Stem_tremolo, calc_slope, "ly:stem-tremolo::calc-slope",
                       1)
 SCM
@@ -58,25 +80,7 @@ Stem_tremolo::calc_slope (SCM smob)
   SCM style = get_property (me, "style");
 
   if (beam && !scm_is_eq (style, ly_symbol2scm ("constant")))
-    {
-      /* The positions are in staff spaces, but the strokes are drawn with
-         dy = slope * dx in absolute units (see raw_stencil), so convert dy
-         to absolute units.  */
-      Real dy = 0;
-      SCM s = get_property (beam, "quantized-positions");
-      if (is_number_pair (s))
-        dy = (-from_scm<double> (scm_car (s)) + from_scm<double> (scm_cdr (s)))
-             * Staff_symbol_referencer::staff_space (beam);
-
-      Grob *s2 = Beam::last_normal_stem (beam);
-      Grob *s1 = Beam::first_normal_stem (beam);
-
-      Grob *common = s1->common_refpoint (s2, X_AXIS);
-      Real dx = s2->relative_coordinate (common, X_AXIS)
-                - s1->relative_coordinate (common, X_AXIS);
-
-      return to_scm (dx != 0.0 ? dy / dx : 0);
-    }
+    return to_scm (beam_slope (beam));
   else
     /* down stems with flags should have more sloped trems (helps avoid
        flag/stem collisions without making the stem very long) */
@@ -252,6 +256,19 @@ innermost_stroke_limit (Grob *me, Direction dir)
   return dir * std::max (dir * limit, dir * accidental_stroke_limit (me, dir));
 }
 
+/* Whether the slope of the strokes on a beamed stem follows that of the beam:
+   true unless the slope is overridden or the style is constant.  If so, the
+   slope depends on the position of the beam and must not be read before the
+   beam is quanted.  */
+static bool
+slope_follows_beam (Grob *me)
+{
+  return !scm_is_number (
+           me->internal_get_property_data (ly_symbol2scm ("slope")))
+         && !scm_is_eq (get_property (me, "style"),
+                        ly_symbol2scm ("constant"));
+}
+
 /* The nearest to the note head that the center of the innermost stroke may
    be so that the strokes keep clear of the accidentals of the chord.
 
@@ -292,13 +309,8 @@ accidental_stroke_limit (Grob *me, Direction dir)
   // Left of the stem, a stroke sloping down to the left is lower than at the
   // stem, and one sloping up to the left is higher.  On a beamed stem the
   // default slope follows the beam, which is not known yet; take it as
-  // level.  An overridden slope, or that of the constant style, does not
-  // depend on the beam.
-  bool slope_known
-    = !Stem::get_beam (stem)
-      || scm_is_number (
-        me->internal_get_property_data (ly_symbol2scm ("slope")))
-      || scm_is_eq (get_property (me, "style"), ly_symbol2scm ("constant"));
+  // level.
+  bool slope_known = !Stem::get_beam (stem) || !slope_follows_beam (me);
   Real rise = 0.0;
   if (slope_known)
     rise = std::max (
@@ -559,6 +571,47 @@ stroke_inset (Grob *me)
   Real thickness
     = from_scm<double> (get_property (me, "beam-thickness"), 0.48) * ss;
   return thickness / 2 + flags * Stem_tremolo::get_beam_translation (me);
+}
+
+/* Whether the strokes on a beamed stem have a slope that does not follow
+   the beam: an overridden slope, or that of the constant style.  If so, set
+   SLOPE to it, and HALF_WIDTH to half the width of the strokes, for the beam
+   quanting to lengthen the stem where the strokes and the beam converge
+   (see y_offset).  The default slope is not read: it depends on the beam.  */
+bool
+Stem_tremolo::beam_independent_slope (Grob *me, Real *slope, Real *half_width)
+{
+  Grob *stem = unsmob<Grob> (get_object (me, "stem"));
+  if (!stem || !Stem::get_beam (stem) || !fits_stem (me))
+    return false;
+  if (slope_follows_beam (me))
+    return false;
+  *slope = from_scm<double> (get_property (me, "slope"), 0.0);
+  *half_width = from_scm<double> (get_property (me, "beam-width"), 0.0)
+                * Staff_symbol_referencer::staff_space (stem) / 2;
+  return true;
+}
+
+/* How far strokes of slope STROKE_SLOPE and half width HALF_WIDTH must move
+   towards the note head to keep the usual gap to a beam of slope
+   BEAM_SLOPE, which narrows towards one end of the outermost stroke.  On
+   the first (BEAM_EDGE = LEFT) or last (RIGHT) stem of the beam, that end
+   may be beyond the beam, where it cannot meet it.  */
+Real
+Stem_tremolo::converging_extra (Real beam_slope, Real stroke_slope,
+                                Real half_width, Direction stem_dir,
+                                Direction beam_edge)
+{
+  Real diff = beam_slope - stroke_slope;
+  if (diff == 0.0)
+    return 0.0;
+  // Below an up-stem's beam, the gap is (BEAM_SLOPE - STROKE_SLOPE) * x plus
+  // a constant, so it narrows to the left if that is positive; above a
+  // down-stem's beam, the opposite.
+  Direction narrowing = (stem_dir * diff > 0) ? LEFT : RIGHT;
+  if (beam_edge && narrowing == beam_edge)
+    return 0.0;
+  return std::abs (diff) * half_width;
 }
 
 /* The nearest to the note head that the inner edge of the innermost beam
@@ -829,6 +882,28 @@ Stem_tremolo::y_offset (Grob *me, bool pure)
                      : stem->extent (stem, Y_AXIS)[dir])
                - dir * std::max (beam_count, 1) * beam_translation
                - Stem::beam_end_corrective (stem);
+
+  // Where the strokes do not run parallel to the beam (style constant, or
+  // an overridden slope), the gap to the beam narrows towards one end of the
+  // outermost stroke.  Move the strokes towards the head to keep the gap
+  // there.  The beam quanting lengthens the stems for this (see
+  // beam_independent_slope); in case it could not, move them only as far as
+  // there is room above the head (innermost_stroke_limit).
+  if (beam && !pure && !std::isinf (end_y))
+    {
+      Real ss = Staff_symbol_referencer::staff_space (stem);
+      Real width
+        = from_scm<double> (get_property (me, "beam-width"), 0.0) * ss;
+      Real stroke_slope = from_scm<double> (get_property (me, "slope"), 0.0);
+      Direction edge = (stem == Beam::first_normal_stem (beam))  ? LEFT
+                       : (stem == Beam::last_normal_stem (beam)) ? RIGHT
+                                                                 : CENTER;
+      Real extra = converging_extra (beam_slope (beam), stroke_slope,
+                                     width / 2, dir, edge);
+      Real innermost = end_y - dir * stroke_group_extent (me);
+      Real room = dir * (innermost - innermost_stroke_limit (me, dir));
+      end_y -= dir * std::min (extra, std::max (room, 0.0));
+    }
 
   bool whole_note = Stem::duration_log (stem) <= 0;
   if (whole_note || omitted || std::isinf (end_y))
