@@ -113,6 +113,11 @@ Flag::glyph_name (SCM smob)
   return to_scm ("flags." + font_char);
 }
 
+/* Stem_tremolo calls this (see calc_flag_clearance in stem-tremolo.cc)
+   while the length of the stem is being calculated.  Except for
+   mensural flags, which it handles without calling this, the stencil
+   must therefore not depend on where the stem ends, nor may the
+   default glyph-name callback.  */
 MAKE_SCHEME_CALLBACK (Flag, print, "ly:flag::print", 1);
 SCM
 Flag::print (SCM smob)

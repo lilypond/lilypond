@@ -299,6 +299,10 @@ This function returns a stencil."
   (create-glyph-flag "" "" grob))
 
 
+;; Stem_tremolo calls this (see calc_flag_clearance in stem-tremolo.cc)
+;; while the length of the stem is being calculated.  Except for
+;; mensural flags, which it handles without calling this, the stencil
+;; must therefore not depend on where the stem ends.
 (define-public (default-flag grob)
   "Create a flag stencil for the stem.
 

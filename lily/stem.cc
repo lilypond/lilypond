@@ -556,37 +556,9 @@ Stem::internal_calc_stem_end_position (Grob *me, bool calc_beam)
 
   length *= from_scm<double> (get_property (me, "length-fraction"), 1.0);
 
-  /* Tremolo strokes are fitted after the stem end is known (see below),
-     except on stems with flags, which still get the old extra length.  */
+  /* Tremolo strokes are fitted after the stem end is known (see below).  */
   Grob *t_flag = unsmob<Grob> (get_object (me, "tremolo-flag"));
   bool placed_tremolo = t_flag && Stem_tremolo::fits_stem (t_flag);
-  if (t_flag && !placed_tremolo
-      && (!unsmob<Grob> (get_object (me, "beam")) || !calc_beam))
-    {
-      /* Crude hack: add extra space if tremolo flag is there.
-
-      We can't do this for the beam, since we get into a loop
-      (Stem_tremolo::raw_stencil () looks at the beam.) --hwn  */
-
-      Real minlen = 1.0 + 2 * Stem_tremolo::vertical_length (t_flag) / ss;
-
-      /* We don't want to add the whole extent of the flag because the trem
-         and the flag can overlap partly. beam_translation gives a good
-         approximation */
-      if (durlog >= 3)
-        {
-          Real beam_trans = Stem_tremolo::get_beam_translation (t_flag);
-          /* the obvious choice is (durlog - 2) here, but we need a bit more space. */
-          minlen += 2 * (durlog - 1.5) * beam_trans;
-
-          /* up-stems need even a little more space to avoid collisions. This
-             needs to be in sync with the tremolo positioning code in
-             Stem_tremolo::print */
-          if (dir == UP)
-            minlen += beam_trans;
-        }
-      length = std::max (length, minlen + 1.0);
-    }
 
   Real stem_end = dir ? hp[dir] + dir * length : 0;
   Real natural_end = stem_end;

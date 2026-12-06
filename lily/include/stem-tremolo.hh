@@ -40,7 +40,6 @@ public:
   static Real y_offset (Grob *, bool pure);
   static Stencil untranslated_stencil (Grob *, Real slope);
   static Real get_beam_translation (Grob *me);
-  static Real vertical_length (Grob *me);
   static bool fits_stem (Grob *me);
   static Real stroke_position (Grob *me, Real stem_end);
   static Real fitted_stem_end (Grob *me, Real stem_end);

@@ -22,8 +22,10 @@
 #include "spanner.hh"
 #include "beam.hh"
 #include "directional-element-interface.hh"
+#include "font-interface.hh"
 #include "international.hh"
 #include "item.hh"
+#include "lazy-skyline-pair.hh"
 #include "lookup.hh"
 #include "note-collision.hh"
 #include "note-column.hh"
@@ -281,14 +283,8 @@ Stem_tremolo::width (SCM smob)
   return to_scm (s1.extent (X_AXIS));
 }
 
-Real
-Stem_tremolo::vertical_length (Grob *me)
-{
-  return untranslated_stencil (me, 0.35).extent (Y_AXIS).length ();
-}
-
 /* Whether the stem is fitted to the tremolo strokes: strokes on the stem of
-   a half note or shorter, beamed or without flags.  */
+   a half note or shorter, beamed or not.  */
 bool
 Stem_tremolo::fits_stem (Grob *me)
 {
@@ -297,22 +293,158 @@ Stem_tremolo::fits_stem (Grob *me)
     return false;
   if (Stem::duration_log (stem) < 1)
     return false;
-  // Stems with flags are not fitted yet.
-  bool flagged = Stem::duration_log (stem) >= 3 && !Stem::get_beam (stem);
-  if (flagged)
-    return false;
   if (!Stem::head_count (stem))
     return false;
   return from_scm (get_property (me, "flag-count"), 0) >= 1;
 }
 
-/* The distance from the end of an unbeamed stem, before it is lengthened
-   for the strokes, to the center of the outermost stroke: one staff space.  */
+/* The distance from the stem end to the center of the outermost stroke that
+   keeps the strokes just clear of the flag, measured between the outlines of
+   the flag and the strokes.  (Keeping the gap between two strokes as well
+   made the stems noticeably longer than needed.)  Zero if there is no flag
+   or it does not overlap the strokes horizontally.  */
+static Real
+calc_flag_clearance (Grob *me)
+{
+  Grob *stem = unsmob<Grob> (get_object (me, "stem"));
+  Grob *flag = unsmob<Grob> (get_object (stem, "flag"));
+  // A beamed stem has no flag.  Return before looking at the strokes: their
+  // slope comes from the beam, whose position depends on this calculation.
+  if (!flag || unsmob<Grob> (get_object (stem, "beam")))
+    return 0.0;
+  Direction dir = get_grob_direction (stem);
+
+  // The strokes, centered on the stem, with the outermost stroke at the stem
+  // end.
+  Stencil strokes = Stem_tremolo::untranslated_stencil (
+    me, from_scm<double> (get_property (me, "slope"), 0.25));
+  Skyline_pair stroke_sky
+    = skylines_from_stencil (strokes.smobbed_copy (), SCM_EOL, X_AXIS);
+  Real blot = flag->layout ()->get_dimension (ly_symbol2scm ("blot-diameter"));
+  Real flag_x = stem->extent (stem, X_AXIS)[RIGHT];
+
+  auto clearance_for = [&] (Stencil const &flag_stencil) {
+    if (flag_stencil.is_empty ())
+      return 0.0;
+    // Place the flag as Flag::calc_x_offset and Flag::calc_y_offset do,
+    // relative to the stem end.
+    Stencil placed_flag = flag_stencil;
+    placed_flag.translate (Offset (flag_x, -dir * blot / 2));
+    Skyline_pair flag_sky
+      = skylines_from_stencil (placed_flag.smobbed_copy (), SCM_EOL, X_AXIS);
+    // How far the strokes reach into the flag when they start at the stem
+    // end.
+    Real overlap = dir == UP ? stroke_sky[UP].distance (flag_sky[DOWN])
+                             : flag_sky[UP].distance (stroke_sky[DOWN]);
+    if (std::isinf (overlap))
+      return 0.0;
+    return std::max (0.0, overlap);
+  };
+
+  SCM style = get_property (flag, "style");
+  std::string style_name
+    = scm_is_symbol (style) ? ly_symbol2string (style) : "";
+  Font_metric *font = Font_interface::get_default_font (flag);
+  std::string dir_name = dir == UP ? "u" : "d";
+  std::string log = std::to_string (Stem::duration_log (stem));
+
+  // The glyph of a mensural flag depends on whether the stem ends on a staff
+  // line (see Flag::glyph_name), which is what is being calculated.  Keep
+  // clear of every variant.
+  auto mensural_clearance = [&] () {
+    Real clearance = 0.0;
+    for (char const *variant : {"0", "1", "2"})
+      clearance = std::max (clearance,
+                            clearance_for (font->find_by_name (
+                              "flags.mensural" + dir_name + variant + log)));
+    return clearance;
+  };
+
+  if (style_name == "mensural")
+    return mensural_clearance ();
+  SCM callback = get_property_data (flag, "stencil");
+  if (auto *flag_stencil = unsmob<const Stencil> (callback))
+    return clearance_for (*flag_stencil);
+  if (!ly_is_procedure (callback))
+    return 0.0;
+  // The default callbacks (C++ ly:flag::print, or its Scheme equivalent
+  // default-flag) only depend on where the stem ends for mensural flags,
+  // handled above, so they can be called (see the comments there).  Any
+  // other callback may depend on it, as mensural-flag does, so it must not
+  // be called while that is being calculated; measure the glyph it most
+  // likely draws instead.
+  SCM name = scm_procedure_name (callback);
+  if (scm_is_eq (name, ly_symbol2scm ("ly:flag::print"))
+      || scm_is_eq (name, ly_symbol2scm ("default-flag")))
+    {
+      if (auto *flag_stencil
+          = unsmob<const Stencil> (get_property (flag, "stencil")))
+        return clearance_for (*flag_stencil);
+      return 0.0;
+    }
+  if (scm_is_eq (name, ly_symbol2scm ("mensural-flag")))
+    return mensural_clearance ();
+  return clearance_for (
+    font->find_by_name ("flags." + style_name + dir_name + log));
+}
+
+/* Whether the strokes are a single stroke on a stem with flags.  If the
+   stroke were placed as it would be on a beamed stem (see stroke_inset) it
+   would be jammed into the flag; instead, it is placed as close to the note
+   head as innermost_stroke_limit allows, with a gap to the flag (see
+   flag_clearance).  Two or more strokes fill the free stem anyway: placed as
+   they would be on a beamed stem, they are already at, or very nearly at,
+   that limit.  */
+static bool
+single_stroke_under_flag (Grob *me)
+{
+  Grob *stem = unsmob<Grob> (get_object (me, "stem"));
+  return Stem::duration_log (stem) >= 3
+         && from_scm (get_property (me, "flag-count"), 0) == 1;
+}
+
+/* calc_flag_clearance, calculated once.  Later on, the flag's stencil
+   callback may have been replaced by the stencil it printed, which would
+   give a different result for some flags.  */
+static Real
+flag_clearance (Grob *me)
+{
+  SCM cached = get_property (me, "flag-clearance");
+  Real clearance;
+  if (scm_is_number (cached))
+    clearance = from_scm<double> (cached);
+  else
+    {
+      clearance = calc_flag_clearance (me);
+      set_property (me, "flag-clearance", to_scm (clearance));
+    }
+  // A single stroke is moved towards the head, away from the flag, so that
+  // it does not look jammed into it (see single_stroke_under_flag).
+  if (clearance > 0 && single_stroke_under_flag (me))
+    clearance += 0.25 * Staff_symbol_referencer::staff_space (me);
+  return clearance;
+}
+
+/* The distance from the end of an unbeamed stem, before it is lengthened for
+   the strokes, to the center of the outermost stroke: one staff space.  On a
+   stem with flags, two or more strokes are placed as they would be on a
+   beamed stem with as many beams as flags (see y_offset), so that they line
+   up with the strokes of beamed notes; the stem is then lengthened to keep
+   the flag clear of them (see fitted_stem_end).  A single stroke is placed
+   from the note head instead (see single_stroke_under_flag).  */
 static Real
 stroke_inset (Grob *me)
 {
   Grob *stem = unsmob<Grob> (get_object (me, "stem"));
-  return Staff_symbol_referencer::staff_space (stem);
+  Real ss = Staff_symbol_referencer::staff_space (stem);
+  int flags = Stem::duration_log (stem) - 2;
+  if (flags <= 0)
+    return ss;
+  // A flag starts at the stem end, as the outer edge of the outermost beam
+  // would; the beam-like offset is measured from the center of that beam.
+  Real thickness
+    = from_scm<double> (get_property (me, "beam-thickness"), 0.48) * ss;
+  return thickness / 2 + flags * Stem_tremolo::get_beam_translation (me);
 }
 
 /* The nearest to the note head that the inner edge of the innermost beam
@@ -349,6 +481,22 @@ Stem_tremolo::beamed_free_length (Grob *me)
   return dir * (innermost_beam_limit (me, dir) - head_y);
 }
 
+/* The position Y of the outermost stroke on an unbeamed stem with direction
+   DIR, moved away from the note head if the innermost stroke would not be
+   clear of it (see innermost_stroke_limit); a single stroke under a flag is
+   always placed at that limit (see single_stroke_under_flag).  Shared by
+   the stem length (fitted_stem_end) and the stroke position (y_offset),
+   which must agree.  */
+static Real
+clamp_outermost (Grob *me, Direction dir, Real y)
+{
+  Real limit
+    = innermost_stroke_limit (me, dir) + dir * stroke_group_extent (me);
+  if (single_stroke_under_flag (me))
+    return limit;
+  return dir * limit > dir * y ? limit : y;
+}
+
 /* The position of the outermost tremolo stroke on an unbeamed stem whose
    end, before it is lengthened for the strokes, is STEM_END, in
    staff-space-scaled units: stroke_inset from the stem end, or further from
@@ -359,21 +507,19 @@ Stem_tremolo::stroke_position (Grob *me, Real stem_end)
 {
   Grob *stem = unsmob<Grob> (get_object (me, "stem"));
   Direction dir = get_grob_direction (stem);
-  Real y = stem_end - dir * stroke_inset (me);
-  Real limit
-    = innermost_stroke_limit (me, dir) + dir * stroke_group_extent (me);
-  return dir * limit > dir * y ? limit : y;
+  return clamp_outermost (me, dir, stem_end - dir * stroke_inset (me));
 }
 
 /* The stem end STEM_END, in staff-space-scaled units, lengthened if
    necessary so that it extends stroke_inset beyond the outermost stroke
-   (see stroke_position).  */
+   (see stroke_position), and so that any flag is clear of the strokes.  */
 Real
 Stem_tremolo::fitted_stem_end (Grob *me, Real stem_end)
 {
   Grob *stem = unsmob<Grob> (get_object (me, "stem"));
   Direction dir = get_grob_direction (stem);
-  Real required = stroke_position (me, stem_end) + dir * stroke_inset (me);
+  Real required = stroke_position (me, stem_end)
+                  + dir * std::max (stroke_inset (me), flag_clearance (me));
   return dir * required > dir * stem_end ? required : stem_end;
 }
 
@@ -512,25 +658,26 @@ Stem_tremolo::y_offset (Grob *me, bool pure)
       Real actual_end = (pure ? stem->pure_y_extent (stem, 0, INT_MAX)
                               : stem->extent (stem, Y_AXIS))[dir];
       // The stem was fitted to the strokes (Stem::internal_calc_stem_end_
-      // position): place them stroke_inset from its end, but no closer to
-      // the head than innermost_stroke_limit.  Where the stem was
+      // position): place them as far out as the flag allows, but no closer
+      // to the head than innermost_stroke_limit.  Where the stem was
       // lengthened for them, this is where they were fitted; where it was
-      // extended to the middle line anyway, they fit without lengthening it
-      // again.
+      // extended to the middle line anyway, they keep clear of the flag
+      // without lengthening it again.
       if (std::abs (fitted_end - actual_end) < 1e-3)
         {
-          Real y = actual_end - dir * stroke_inset (me);
-          Real limit = innermost_stroke_limit (me, dir)
-                       + dir * stroke_group_extent (me);
-          return dir * limit > dir * y ? limit : y;
+          return clamp_outermost (
+            me, dir,
+            actual_end
+              - dir * std::max (stroke_inset (me), flag_clearance (me)));
         }
 
       // The stem length was overridden, so the stem was not fitted to the
-      // strokes.  Place them from the actual stem end.  An invisible stem
-      // (e.g., on a TabStaff) has no end; it is treated like a stemless note
-      // below.
+      // strokes.  Place them from the actual stem end, clear of any flag.
+      // An invisible stem (e.g., on a TabStaff) has no end; it is treated
+      // like a stemless note below.
       if (!std::isinf (actual_end))
-        return actual_end - dir * stroke_inset (me);
+        return actual_end
+               - dir * std::max (stroke_inset (me), flag_clearance (me));
     }
 
   Real beam_translation = get_beam_translation (me);
@@ -553,13 +700,6 @@ Stem_tremolo::y_offset (Grob *me, bool pure)
                      : stem->extent (stem, Y_AXIS)[dir])
                - dir * std::max (beam_count, 1) * beam_translation
                - Stem::beam_end_corrective (stem);
-
-  if (!beam && Stem::duration_log (stem) >= 3)
-    {
-      end_y -= dir * (Stem::duration_log (stem) - 2) * beam_translation;
-      if (dir == UP)
-        end_y -= dir * beam_translation * 0.5;
-    }
 
   bool whole_note = Stem::duration_log (stem) <= 0;
   if (whole_note || std::isinf (end_y))
@@ -613,6 +753,7 @@ A beam slashing a stem to indicate a tremolo.  The property @code{shape} can be
 beam-thickness
 beam-width
 direction
+flag-clearance
 flag-count
 length-fraction
 stem

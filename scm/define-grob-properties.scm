@@ -1742,6 +1742,10 @@ of the group are @code{cross-staff}.")
      (dot-stencil ,ly:stencil? "The stencil for an individual dot,
 as opposed to a group of several dots.")
 
+     (flag-clearance ,number? "The distance from the stem end to the
+outermost tremolo stroke that keeps the strokes of a @code{StemTremolo}
+clear of the stem's flag; calculated once, so that it is the same
+before and after the flag is printed.")
      (font ,ly:font-metric? "A cached font metric object.")
      (forced ,boolean? "Manually forced accidental.")
 

@@ -13,9 +13,12 @@ tremolo must be centered on the note. If the note has a flag (eg. an
 unbeamed 8th note), the tremolo should be shortened if the stem is up
 and tilted extra if the stem is down.
 
-The tremolos should be positioned a fixed distance from the end of the
-stems unless there is no stem, in which case they should be positioned
-a fixed distance from the note head.
+The tremolos are positioned near the end of the stem, at least one staff
+space clear of the note head and its ledger lines.  Stems are lengthened
+only where needed to extend beyond the strokes and to keep any flag or
+beam clear of them.  Without a stem, the strokes are placed as they
+would be on a short stem, but no further from the note head than the
+middle of the staff.
 
 If an impossible tremolo duration (e.g. :4) is given, a warning is
 printed.
