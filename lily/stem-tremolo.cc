@@ -29,6 +29,7 @@
 #include "note-column.hh"
 #include "output-def.hh"
 #include "staff-symbol-referencer.hh"
+#include "staff-symbol.hh"
 #include "stem.hh"
 #include "warn.hh"
 
@@ -168,6 +169,39 @@ Stem_tremolo::raw_stencil (Grob *me, Real slope, Direction dir)
   return mol;
 }
 
+/* The nearest to the note head that the center of the innermost stroke may
+   be, in staff-space-scaled units: one staff space from the edge of the
+   extremal head on the DIR side, taking the head to be one staff space tall,
+   and one staff space from any ledger line of that head on the DIR side, so
+   that the strokes do not crowd the ledger lines between the head and the
+   staff.  -DIR * infinity if there is no head.  */
+static Real
+innermost_stroke_limit (Grob *me, Direction dir)
+{
+  Grob *stem = unsmob<Grob> (get_object (me, "stem"));
+  auto *head = dynamic_cast<Item *> (Stem::extremal_heads (stem)[dir]);
+  if (!head)
+    return -dir * infinity_f;
+  Real half_space = Staff_symbol_referencer::staff_space (stem) / 2;
+  Real space = 2 * half_space;
+  int pos = Staff_symbol_referencer::get_rounded_position (head);
+  Real limit = pos * half_space + dir * 1.5 * space;
+  if (Grob *staff = Staff_symbol_referencer::get_staff_symbol (stem))
+    for (Real ledger : Staff_symbol::ledger_positions (staff, pos, head))
+      if (dir * (ledger - pos) >= 0)
+        limit
+          = dir * std::max (dir * limit, dir * ledger * half_space + space);
+  return limit;
+}
+
+/* The distance between the centers of the outermost and innermost strokes.  */
+static Real
+stroke_group_extent (Grob *me)
+{
+  int strokes = from_scm (get_property (me, "flag-count"), 0);
+  return std::max (strokes - 1, 0) * Stem_tremolo::get_beam_translation (me);
+}
+
 MAKE_SCHEME_CALLBACK (Stem_tremolo, pure_height,
                       "ly:stem-tremolo::pure-height", 1);
 SCM
@@ -226,6 +260,61 @@ Real
 Stem_tremolo::vertical_length (Grob *me)
 {
   return untranslated_stencil (me, 0.35).extent (Y_AXIS).length ();
+}
+
+/* Whether the stem is fitted to the tremolo strokes: strokes on the stem of
+   a half or quarter note without a beam.  */
+bool
+Stem_tremolo::fits_stem (Grob *me)
+{
+  Grob *stem = unsmob<Grob> (get_object (me, "stem"));
+  if (!stem)
+    return false;
+  if (Stem::duration_log (stem) < 1)
+    return false;
+  // Beamed stems and stems with flags are not fitted yet.
+  if (Stem::get_beam (stem) || Stem::duration_log (stem) >= 3)
+    return false;
+  if (!Stem::head_count (stem))
+    return false;
+  return from_scm (get_property (me, "flag-count"), 0) >= 1;
+}
+
+/* The distance from the end of an unbeamed stem, before it is lengthened
+   for the strokes, to the center of the outermost stroke: one staff space.  */
+static Real
+stroke_inset (Grob *me)
+{
+  Grob *stem = unsmob<Grob> (get_object (me, "stem"));
+  return Staff_symbol_referencer::staff_space (stem);
+}
+
+/* The position of the outermost tremolo stroke on an unbeamed stem whose
+   end, before it is lengthened for the strokes, is STEM_END, in
+   staff-space-scaled units: stroke_inset from the stem end, or further from
+   the note head if the innermost stroke would not be clear of the head and
+   its ledger lines (see innermost_stroke_limit).  */
+Real
+Stem_tremolo::stroke_position (Grob *me, Real stem_end)
+{
+  Grob *stem = unsmob<Grob> (get_object (me, "stem"));
+  Direction dir = get_grob_direction (stem);
+  Real y = stem_end - dir * stroke_inset (me);
+  Real limit
+    = innermost_stroke_limit (me, dir) + dir * stroke_group_extent (me);
+  return dir * limit > dir * y ? limit : y;
+}
+
+/* The stem end STEM_END, in staff-space-scaled units, lengthened if
+   necessary so that it extends stroke_inset beyond the outermost stroke
+   (see stroke_position).  */
+Real
+Stem_tremolo::fitted_stem_end (Grob *me, Real stem_end)
+{
+  Grob *stem = unsmob<Grob> (get_object (me, "stem"));
+  Direction dir = get_grob_direction (stem);
+  Real required = stroke_position (me, stem_end) + dir * stroke_inset (me);
+  return dir * required > dir * stem_end ? required : stem_end;
 }
 
 Stencil
@@ -317,8 +406,37 @@ Stem_tremolo::y_offset (Grob *me, bool pure)
     return 0.0;
 
   Direction dir = get_grob_direction (me);
-
   Spanner *beam = Stem::get_beam (stem);
+
+  if (fits_stem (me) && !beam)
+    {
+      Real half_space = Staff_symbol_referencer::staff_space (stem) / 2;
+      Real fitted_end
+        = Stem::internal_calc_stem_end_position (stem, false) * half_space;
+      Real actual_end = (pure ? stem->pure_y_extent (stem, 0, INT_MAX)
+                              : stem->extent (stem, Y_AXIS))[dir];
+      // The stem was fitted to the strokes (Stem::internal_calc_stem_end_
+      // position): place them stroke_inset from its end, but no closer to
+      // the head than innermost_stroke_limit.  Where the stem was
+      // lengthened for them, this is where they were fitted; where it was
+      // extended to the middle line anyway, they fit without lengthening it
+      // again.
+      if (std::abs (fitted_end - actual_end) < 1e-3)
+        {
+          Real y = actual_end - dir * stroke_inset (me);
+          Real limit = innermost_stroke_limit (me, dir)
+                       + dir * stroke_group_extent (me);
+          return dir * limit > dir * y ? limit : y;
+        }
+
+      // The stem length was overridden, so the stem was not fitted to the
+      // strokes.  Place them from the actual stem end.  An invisible stem
+      // (e.g., on a TabStaff) has no end; it is treated like a stemless note
+      // below.
+      if (!std::isinf (actual_end))
+        return actual_end - dir * stroke_inset (me);
+    }
+
   Real beam_translation = get_beam_translation (me);
 
   int beam_count = beam ? (Stem::beam_multiplicity (stem).length () + 1) : 0;

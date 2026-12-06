@@ -556,9 +556,13 @@ Stem::internal_calc_stem_end_position (Grob *me, bool calc_beam)
 
   length *= from_scm<double> (get_property (me, "length-fraction"), 1.0);
 
-  /* Tremolo stuff.  */
+  /* Tremolo strokes are fitted after the stem end is known (see below),
+     except on beamed stems and stems with flags, which still get the old
+     extra length.  */
   Grob *t_flag = unsmob<Grob> (get_object (me, "tremolo-flag"));
-  if (t_flag && (!unsmob<Grob> (get_object (me, "beam")) || !calc_beam))
+  bool placed_tremolo = t_flag && Stem_tremolo::fits_stem (t_flag);
+  if (t_flag && !placed_tremolo
+      && (!unsmob<Grob> (get_object (me, "beam")) || !calc_beam))
     {
       /* Crude hack: add extra space if tremolo flag is there.
 
@@ -586,11 +590,26 @@ Stem::internal_calc_stem_end_position (Grob *me, bool calc_beam)
     }
 
   Real stem_end = dir ? hp[dir] + dir * length : 0;
+  Real natural_end = stem_end;
 
   /* TODO: change name  to extend-stems to staff/center/'()  */
   bool no_extend = from_scm<bool> (get_property (me, "no-stem-extend"));
   if (!no_extend && dir * stem_end < 0)
     stem_end = 0.0;
+
+  /* Fit the strokes to the stem before it is extended to the middle line:
+     a stem that is extended anyway already has room for them, and need not
+     be lengthened again.  Stem_tremolo::y_offset places the strokes from
+     the resulting stem end.  */
+  if (placed_tremolo)
+    {
+      Real half_space = ss / 2;
+      Real fitted
+        = Stem_tremolo::fitted_stem_end (t_flag, natural_end * half_space)
+          / half_space;
+      if (dir * fitted > dir * stem_end)
+        stem_end = fitted;
+    }
 
   return stem_end;
 }
