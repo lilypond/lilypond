@@ -9,7 +9,9 @@
   whether the note has flags, beams or only a plain stem.  That's what the
   @code{style} property is used for: it sets shape and slope depending on
   the situation.  There are two styles defined: @code{default} and
-  @code{constant}."
+  @code{constant}.  The @code{upflag-stroke-width} entry of
+  @code{details} sets the width of the strokes on up-stems with flags; with
+  0, they are not printed."
 }
 
 music = {
@@ -45,6 +47,24 @@ Slope like in default. }
 Slope like in default. }
 \new Staff {
   \override StemTremolo.shape = #'beam-like
+  \music
+}
+
+\markup \wordwrap { "details.upflag-stroke-width=1." The slashes of the
+up-stem flagged note should be as wide as those of the down-stem flagged
+note.  Shape, stem lengths and slash positions are unaffected. }
+\new Staff {
+  \override StemTremolo.details.upflag-stroke-width = 1
+  \music
+}
+
+\markup \wordwrap { "details.upflag-stroke-width=0." The up-stem flagged
+note should have no slashes, in any shape.  Stem lengths and the space for
+the slashes are unaffected. }
+\new Staff {
+  \override StemTremolo.details.upflag-stroke-width = 0
+  \music
+  \override StemTremolo.shape = #'rectangle
   \music
 }
 

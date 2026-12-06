@@ -36,9 +36,11 @@ public:
   DECLARE_SCHEME_CALLBACK (calc_shape, (SCM));
   DECLARE_SCHEME_CALLBACK (calc_direction, (SCM));
   DECLARE_SCHEME_CALLBACK (pure_height, (SCM));
-  static Stencil raw_stencil (Grob *, Real slope, Direction stemdir);
+  static Stencil raw_stencil (Grob *, Real slope, Direction stemdir,
+                              bool default_upflag_width = false);
   static Real y_offset (Grob *, bool pure);
-  static Stencil untranslated_stencil (Grob *, Real slope);
+  static Stencil untranslated_stencil (Grob *, Real slope,
+                                       bool default_upflag_width = false);
   static Real get_beam_translation (Grob *me);
   static bool fits_stem (Grob *me);
   static Real stroke_position (Grob *me, Real stem_end);

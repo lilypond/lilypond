@@ -3530,6 +3530,7 @@ articulations.")))))
         (beam-thickness . 0.48) ; staff-space
         (beam-width . ,ly:stem-tremolo::calc-width) ; staff-space
         (cross-staff . ,ly:stem-tremolo::calc-cross-staff)
+        (details . ((upflag-stroke-width . 2/3)))
         (direction . ,ly:stem-tremolo::calc-direction)
         (parent-alignment-X . ,CENTER)
         (shape . ,ly:stem-tremolo::calc-shape)

@@ -81,19 +81,61 @@ Stem_tremolo::calc_slope (SCM smob)
                      : 0.25);
 }
 
+/* The default of the details entry upflag-stroke-width.  */
+static constexpr Real default_upflag_stroke_width = 2.0 / 3.0;
+
+/* The details entry upflag-stroke-width: the width of the strokes on
+   up-stems with flags, relative to that on down-stems with flags.  */
+static Real
+upflag_stroke_width (Grob *me)
+{
+  return from_scm<double> (ly_assoc_get (ly_symbol2scm ("upflag-stroke-width"),
+                                         get_property (me, "details"),
+                                         SCM_BOOL_F),
+                           default_upflag_stroke_width);
+}
+
+/* Whether the stem is an up-stem with flags.  Up-stem flags in the
+   Emmentaler font are tighter than down-stem flags, so the strokes there are
+   narrower (see upflag_stroke_width) and rectangular.  */
+static bool
+is_upflag (Grob *me)
+{
+  Grob *stem = unsmob<Grob> (get_object (me, "stem"));
+  return !Stem::get_beam (stem) && get_grob_direction (me) == UP
+         && Stem::duration_log (stem) >= 3;
+}
+
+/* The default stroke width, in staff spaces, with UPFLAG_WIDTH as the
+   upflag-stroke-width.  */
+static Real
+default_stroke_width (Grob *me, Real upflag_width)
+{
+  Grob *stem = unsmob<Grob> (get_object (me, "stem"));
+  if (Stem::get_beam (stem))
+    return 1.0;
+  return is_upflag (me) ? 1.5 * upflag_width : 1.5;
+}
+
+/* The default stroke shape.  */
+static SCM
+default_stroke_shape (Grob *me)
+{
+  Grob *stem = unsmob<Grob> (get_object (me, "stem"));
+  bool constant
+    = scm_is_eq (get_property (me, "style"), ly_symbol2scm ("constant"));
+  return ly_symbol2scm (!constant && (Stem::get_beam (stem) || is_upflag (me))
+                          ? "rectangle"
+                          : "beam-like");
+}
+
 MAKE_SCHEME_CALLBACK (Stem_tremolo, calc_width, "ly:stem-tremolo::calc-width",
                       1)
 SCM
 Stem_tremolo::calc_width (SCM smob)
 {
   auto *const me = LY_ASSERT_SMOB (Grob, smob, 1);
-  Grob *stem = unsmob<Grob> (get_object (me, "stem"));
-  Direction dir = get_grob_direction (me);
-  bool beam = Stem::get_beam (stem);
-  bool flag = Stem::duration_log (stem) >= 3 && !beam;
-
-  /* beamed stems and up-stems with flags have shorter tremolos */
-  return to_scm (((dir == UP && flag) || beam) ? 1.0 : 1.5);
+  return to_scm (default_stroke_width (me, upflag_stroke_width (me)));
 }
 
 MAKE_SCHEME_CALLBACK (Stem_tremolo, calc_shape, "ly:stem-tremolo::calc-shape",
@@ -102,16 +144,7 @@ SCM
 Stem_tremolo::calc_shape (SCM smob)
 {
   auto *const me = LY_ASSERT_SMOB (Grob, smob, 1);
-  Grob *stem = unsmob<Grob> (get_object (me, "stem"));
-  Direction dir = get_grob_direction (me);
-  bool beam = Stem::get_beam (stem);
-  bool flag = Stem::duration_log (stem) >= 3 && !beam;
-  SCM style = get_property (me, "style");
-
-  return ly_symbol2scm (!scm_is_eq (style, ly_symbol2scm ("constant"))
-                            && ((dir == UP && flag) || beam)
-                          ? "rectangle"
-                          : "beam-like");
+  return default_stroke_shape (me);
 }
 
 Real
@@ -128,7 +161,8 @@ Stem_tremolo::get_beam_translation (Grob *me)
 }
 
 Stencil
-Stem_tremolo::raw_stencil (Grob *me, Real slope, Direction dir)
+Stem_tremolo::raw_stencil (Grob *me, Real slope, Direction dir,
+                           bool default_upflag_width)
 {
   Real ss = Staff_symbol_referencer::staff_space (me);
   Real thick = from_scm<double> (get_property (me, "beam-thickness"), 1);
@@ -137,12 +171,24 @@ Stem_tremolo::raw_stencil (Grob *me, Real slope, Direction dir)
   SCM shape = get_property (me, "shape");
   if (!scm_is_symbol (shape))
     shape = ly_symbol2scm ("beam-like");
+  // The strokes as drawn with the default upflag-stroke-width.  The width is
+  // only replaced if it is the default for the actual setting (see
+  // calc_width), not if beam-width has been overridden.
+  if (default_upflag_width
+      && width == default_stroke_width (me, upflag_stroke_width (me)))
+    width = default_stroke_width (me, default_upflag_stroke_width);
 
   width *= ss;
   thick *= ss;
 
   Stencil a;
-  if (scm_is_eq (shape, ly_symbol2scm ("rectangle")))
+  // Without width there is nothing to draw, but the blot would still leave a
+  // dot of the rectangle shape.  Keep the strokes' vertical extent, so that
+  // the tremolo still takes up its space.
+  if (width <= 0)
+    a = Lookup::blank (
+      Box (Interval (0, 0), Interval (-thick / 2, thick / 2)));
+  else if (scm_is_eq (shape, ly_symbol2scm ("rectangle")))
     a = Lookup::rotated_box (slope, width, thick, blot);
   else
     a = Lookup::beam (slope, width, thick, blot);
@@ -315,9 +361,11 @@ calc_flag_clearance (Grob *me)
   Direction dir = get_grob_direction (stem);
 
   // The strokes, centered on the stem, with the outermost stroke at the stem
-  // end.
+  // end.  With upflag-stroke-width set, up-stem strokes may be wider and
+  // collide with the flag; measure the strokes drawn with its default
+  // instead, so that the stem length and the stroke position do not change.
   Stencil strokes = Stem_tremolo::untranslated_stencil (
-    me, from_scm<double> (get_property (me, "slope"), 0.25));
+    me, from_scm<double> (get_property (me, "slope"), 0.25), true);
   Skyline_pair stroke_sky
     = skylines_from_stencil (strokes.smobbed_copy (), SCM_EOL, X_AXIS);
   Real blot = flag->layout ()->get_dimension (ly_symbol2scm ("blot-diameter"));
@@ -560,7 +608,8 @@ stemless_stroke_position (Grob *me, Direction dir)
 }
 
 Stencil
-Stem_tremolo::untranslated_stencil (Grob *me, Real slope)
+Stem_tremolo::untranslated_stencil (Grob *me, Real slope,
+                                    bool default_upflag_width)
 {
   Grob *stem = unsmob<Grob> (get_object (me, "stem"));
   if (!stem)
@@ -576,7 +625,7 @@ Stem_tremolo::untranslated_stencil (Grob *me, Real slope)
   /* for a whole note, we position relative to the notehead, so we want the
      stencil aligned on the flag closest to the head */
   Direction stencil_dir = whole_note ? -dir : dir;
-  return raw_stencil (me, slope, stencil_dir);
+  return raw_stencil (me, slope, stencil_dir, default_upflag_width);
 }
 
 MAKE_SCHEME_CALLBACK (Stem_tremolo, calc_y_offset,
@@ -746,12 +795,26 @@ ADD_INTERFACE (Stem_tremolo,
                R"(
 A beam slashing a stem to indicate a tremolo.  The property @code{shape} can be
 @code{beam-like} or @code{rectangle}.
+
+The following properties may be set in the @code{details} list.
+
+@table @code
+@item upflag-stroke-width
+The width of the strokes on an up-stem with a flag, as a proportion of the
+width on a down-stem with a flag.  The default, 2/3, makes them narrower, as
+up-stem flags in the Emmentaler font are tighter than down-stem flags.  Wider
+strokes may collide with the flag: the stem length and the position of the
+strokes do not depend on this setting.  With@tie{}0, the strokes are not
+printed, but their space is kept.  It has no effect if @code{beam-width} is
+set.
+@end table
                )",
 
                /* properties */
                R"(
 beam-thickness
 beam-width
+details
 direction
 flag-clearance
 flag-count
