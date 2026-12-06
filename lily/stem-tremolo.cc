@@ -30,6 +30,7 @@
 #include "note-collision.hh"
 #include "note-column.hh"
 #include "output-def.hh"
+#include "pointer-group-interface.hh"
 #include "staff-symbol-referencer.hh"
 #include "staff-symbol.hh"
 #include "stem.hh"
@@ -222,7 +223,12 @@ Stem_tremolo::raw_stencil (Grob *me, Real slope, Direction dir,
    extremal head on the DIR side, taking the head to be one staff space tall,
    and one staff space from any ledger line of that head on the DIR side, so
    that the strokes do not crowd the ledger lines between the head and the
-   staff.  -DIR * infinity if there is no head.  */
+   staff.  On a down-stem, the strokes also keep clear of the accidentals of
+   the chord, even if the stem is not printed; whole notes and breves are
+   exempt (see accidental_stroke_limit).  -DIR * infinity if there is no
+   head.  */
+static Real accidental_stroke_limit (Grob *me, Direction dir);
+
 static Real
 innermost_stroke_limit (Grob *me, Direction dir)
 {
@@ -239,7 +245,63 @@ innermost_stroke_limit (Grob *me, Direction dir)
       if (dir * (ledger - pos) >= 0)
         limit
           = dir * std::max (dir * limit, dir * ledger * half_space + space);
-  return limit;
+  return dir * std::max (dir * limit, dir * accidental_stroke_limit (me, dir));
+}
+
+/* The nearest to the note head that the center of the innermost stroke may
+   be so that the strokes keep clear of the accidentals of the chord.
+
+   A down-stem is on the left of the note head, so the left half of each
+   stroke reaches over the accidentals; an up-stem is on the right, and the
+   strokes do not reach past the head.  The horizontal positions of the
+   accidentals are not used: they are placed using the height of the stem
+   (see Accidental_placement), which depends on the strokes.  So the strokes
+   are kept below the lowest point of any accidental, as if they overlapped
+   horizontally.  -DIR * infinity if there is nothing to avoid.  */
+static Real
+accidental_stroke_limit (Grob *me, Direction dir)
+{
+  Grob *stem = unsmob<Grob> (get_object (me, "stem"));
+  if (dir != DOWN || Stem::duration_log (stem) <= 0
+      || Stem::is_invisible (stem))
+    return -dir * infinity_f;
+
+  Real ss = Staff_symbol_referencer::staff_space (stem);
+  Real lowest = infinity_f;
+  for (Grob *head : extract_grob_array (stem, "note-heads"))
+    if (Grob *acc = unsmob<Grob> (get_object (head, "accidental-grob")))
+      {
+        Interval ext = acc->extent (acc, Y_AXIS);
+        if (!ext.is_empty ())
+          lowest = std::min (
+            lowest,
+            Staff_symbol_referencer::get_position (head) * ss / 2 + ext[DOWN]);
+      }
+  if (std::isinf (lowest))
+    return -dir * infinity_f;
+
+  // Just enough for the strokes not to touch the accidentals at staff sizes
+  // from 11 to 26 points, whose glyphs differ.
+  Real padding = 0.05 * ss;
+  Real thickness
+    = from_scm<double> (get_property (me, "beam-thickness"), 0.48) * ss;
+  // Left of the stem, a stroke sloping down to the left is lower than at the
+  // stem, and one sloping up to the left is higher.  On a beamed stem the
+  // default slope follows the beam, which is not known yet; take it as
+  // level.  An overridden slope, or that of the constant style, does not
+  // depend on the beam.
+  bool slope_known
+    = !Stem::get_beam (stem)
+      || scm_is_number (
+        me->internal_get_property_data (ly_symbol2scm ("slope")))
+      || scm_is_eq (get_property (me, "style"), ly_symbol2scm ("constant"));
+  Real rise = 0.0;
+  if (slope_known)
+    rise = std::max (
+      0.0, -from_scm<double> (get_property (me, "slope"), 0.0)
+             * from_scm<double> (get_property (me, "beam-width"), 0.0) * ss
+             / 2);
+  return lowest - padding - thickness / 2 - rise;
 }
 
 /* The distance between the centers of the outermost and innermost strokes.  */
