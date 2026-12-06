@@ -478,6 +478,30 @@ move them a whole staff space further from the note heads.
 }
 @end lilypond
 
+@item
+Stem tremolo strokes are now placed from the note head and the end of
+the stem.  They are at least one staff space clear of the note head
+and its ledger lines, and keep clear of flags, beams, and accidentals;
+stems are lengthened only where needed.  On beamed notes, the strokes
+continue the spacing of the beams.  Stem tremolos are now scaled with
+the font size, for example in cue notes, and fingerings avoid them.
+
+@lilypond[quote]
+{
+  e'4:8 c''4:8 f4:32 a''8:32 d'8:16
+  g''8:32[ b'':32] f'':32[ g':32] ces''2:32
+  c'''1:32
+}
+@end lilypond
+
+On up-stems with a flag, the strokes are narrower than on down-stems
+with a flag, by default two thirds as wide.  To proportionally adjust their
+width, use
+
+@example
+\override StemTremolo.details.upflag-stroke-width = 1
+@end example
+
 @end itemize
 
 @node Editorial annotation improvements
