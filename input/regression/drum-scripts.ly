@@ -1,4 +1,4 @@
-\version "2.23.6"
+\version "2.27.3"
 
 \header {
   texidoc = "Pitches for drums may have a defined articulation sign.  This test
@@ -55,7 +55,7 @@ $@(map
            drumStyleTable = #current-style-hash-table
            \textLengthOn
          } \drummode {
-           \cadenzaOn
+           \senzaMisura
            % For styles where no scripts are defined, print a spacer and a
            % remark.
            #@(if (null? relevant-drum-notes)
