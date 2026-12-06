@@ -113,7 +113,7 @@ Beam_quant_parameters::fill (Grob *him)
      of the length fraction, yielding a 64% decrease.
    */
   COLLISION_PADDING
-    = get_detail (details, ly_symbol2scm ("collision-padding"), 0.5)
+    = Beam::get_collision_padding (him)
       * sqr (from_scm<double> (get_property (him, "length-fraction"), 1.0));
   STEM_COLLISION_FACTOR
     = get_detail (details, ly_symbol2scm ("stem-collision-factor"), 0.1);

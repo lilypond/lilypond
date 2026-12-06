@@ -7,10 +7,10 @@
 of the accidentals of the second note, unless all of them keep clear of
 the accidentals; then they reach as close to the note head as they would
 without accidentals.  Here the beams pass the sharps in the first two
-bars, but not the flats and sharps in the next three.  When the
-accidentals leave no room for the beams at all, the beams are left out
-with a warning (sixth bar); setting @code{Beam.positions} so that they
-pass the accidentals brings them back (last bar)."
+bars and in the sixth, but not the flats and sharps in the third to fifth
+bars.  When the accidentals leave no room for the beams at all, the beams
+are left out with a warning (last bar, where @code{Beam.positions} puts
+them into the accidentals)."
 }
 
 \paper {
@@ -25,6 +25,6 @@ pass the accidentals brings them back (last bar)."
   \repeat tremolo 16 { g'32 bes' }
   \repeat tremolo 16 { c''32 dis'' }
   \repeat tremolo 16 { c''32 <dis'' fis'' ais''> }
-  \once \override Beam.positions = #'(-4 . -3.5)
+  \once \override Beam.positions = #'(-2 . -1.5)
   \repeat tremolo 16 { c''32 <dis'' fis'' ais''> }
 }

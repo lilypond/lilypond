@@ -57,6 +57,7 @@
 #include "staff-symbol.hh"
 #include "staff-symbol-referencer.hh"
 #include "stem.hh"
+#include "stream-event.hh"
 #include "warn.hh"
 
 #include "text-interface.hh" // debug output.
@@ -385,6 +386,26 @@ bool
 operator< (Beam_stem_segment const &a, Beam_stem_segment const &b)
 {
   return a.rank_ < b.rank_;
+}
+
+/* The details entry collision-padding, or for the beams of a chord
+   tremolo, tremolo-collision-padding.  The padding for other beams would
+   move a chord-tremolo beam a whole staff space further from the note
+   heads to clear an accidental that it already misses by about a quarter
+   of a staff space, which is enough for tremolo beams.  */
+Real
+Beam::get_collision_padding (Grob *me)
+{
+  SCM details = get_property (me, "details");
+  Real padding = from_scm<double> (
+    ly_assoc_get (ly_symbol2scm ("collision-padding"), details, SCM_EOL), 0.5);
+  Stream_event *cause = me->event_cause ();
+  if (!cause || !cause->in_event_class ("tremolo-span-event"))
+    return padding;
+  return from_scm<double> (
+    ly_assoc_get (ly_symbol2scm ("tremolo-collision-padding"), details,
+                  SCM_EOL),
+    padding);
 }
 
 std::vector<Grob *>
@@ -786,10 +807,7 @@ extend_tremolo_beams_past_accidentals (Spanner *me,
     return;
   end -= gap / 2;
 
-  Real padding
-    = from_scm<double> (ly_assoc_get (ly_symbol2scm ("collision-padding"),
-                                      get_property (me, "details"), SCM_EOL),
-                        0.5);
+  Real padding = Beam::get_collision_padding (me);
   Grob *commony = common_refpoint_of_array (accs, me, Y_AXIS);
   Real my_y = me->relative_coordinate (commony, Y_AXIS);
   // The padding is in staff spaces, scaled as in the beam quanting (see
@@ -1699,6 +1717,10 @@ Demerit factor used for colliding stems.
 Demerit factor used for inappropriate stem lengths.
 @item stem-length-limit-penalty
 Penalty for differences in stem lengths on a beam.
+@item tremolo-collision-padding
+Like @code{collision-padding}, for the beams of a chord tremolo, both for
+their position and for extending them past accidentals.  If unset,
+@code{collision-padding} is used.
 @end table
                )",
 
