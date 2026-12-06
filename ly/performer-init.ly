@@ -38,6 +38,7 @@
   \name Global
   \accepts Score
   \accepts ChordGridScore
+  \accepts VaticanaScore
   \defaultchild Score
   \description "Hard coded entry point for LilyPond.  Cannot be tuned."
 }
@@ -339,6 +340,16 @@
   \name ChordGridScore
   \alias Score
   \accepts ChordGrid
+}
+
+\context {
+  \Score
+  \name VaticanaScore
+  \alias Score
+  \accepts VaticanaStaff
+  \defaultchild VaticanaStaff
+
+  timing = ##f
 }
 
 \context {
