@@ -115,15 +115,27 @@ is_upflag (Grob *me)
          && Stem::duration_log (stem) >= 3;
 }
 
+/* The factor by which the stroke width and the distances in the placement
+   rules are scaled: length-fraction, as for stems and beams, so that cue
+   notes (see CueVoice) and \magnifyMusic get smaller strokes.  */
+static Real
+stroke_scale (Grob *me)
+{
+  return from_scm<double> (get_property (me, "length-fraction"), 1.0);
+}
+
 /* The default stroke width, in staff spaces, with UPFLAG_WIDTH as the
    upflag-stroke-width.  */
 static Real
 default_stroke_width (Grob *me, Real upflag_width)
 {
   Grob *stem = unsmob<Grob> (get_object (me, "stem"));
+  Real width;
   if (Stem::get_beam (stem))
-    return 1.0;
-  return is_upflag (me) ? 1.5 * upflag_width : 1.5;
+    width = 1.0;
+  else
+    width = is_upflag (me) ? 1.5 * upflag_width : 1.5;
+  return width * stroke_scale (me);
 }
 
 /* The default stroke shape.  */
@@ -231,10 +243,10 @@ Stem_tremolo::raw_stencil (Grob *me, Real slope, Direction dir,
    extremal head on the DIR side, taking the head to be one staff space tall,
    and one staff space from any ledger line of that head on the DIR side, so
    that the strokes do not crowd the ledger lines between the head and the
-   staff.  On a down-stem, the strokes also keep clear of the accidentals of
-   the chord, even if the stem is not printed; whole notes and breves are
-   exempt (see accidental_stroke_limit).  -DIR * infinity if there is no
-   head.  */
+   staff.  These distances are scaled by stroke_scale.  On a down-stem, the
+   strokes also keep clear of the accidentals of the chord, even if the stem
+   is not printed; whole notes and breves are exempt (see
+   accidental_stroke_limit).  -DIR * infinity if there is no head.  */
 static Real accidental_stroke_limit (Grob *me, Direction dir);
 
 static Real
@@ -245,7 +257,7 @@ innermost_stroke_limit (Grob *me, Direction dir)
   if (!head)
     return -dir * infinity_f;
   Real half_space = Staff_symbol_referencer::staff_space (stem) / 2;
-  Real space = 2 * half_space;
+  Real space = 2 * half_space * stroke_scale (me);
   int pos = Staff_symbol_referencer::get_rounded_position (head);
   Real limit = pos * half_space + dir * 1.5 * space;
   if (Grob *staff = Staff_symbol_referencer::get_staff_symbol (stem))
@@ -303,7 +315,7 @@ accidental_stroke_limit (Grob *me, Direction dir)
 
   // Just enough for the strokes not to touch the accidentals at staff sizes
   // from 11 to 26 points, whose glyphs differ.
-  Real padding = 0.05 * ss;
+  Real padding = 0.05 * ss * stroke_scale (me);
   Real thickness
     = from_scm<double> (get_property (me, "beam-thickness"), 0.48) * ss;
   // Left of the stem, a stroke sloping down to the left is lower than at the
@@ -547,7 +559,8 @@ flag_clearance (Grob *me)
   // A single stroke is moved towards the head, away from the flag, so that
   // it does not look jammed into it (see single_stroke_under_flag).
   if (clearance > 0 && single_stroke_under_flag (me))
-    clearance += 0.25 * Staff_symbol_referencer::staff_space (me);
+    clearance
+      += 0.25 * Staff_symbol_referencer::staff_space (me) * stroke_scale (me);
   return clearance;
 }
 
@@ -565,7 +578,7 @@ stroke_inset (Grob *me)
   Real ss = Staff_symbol_referencer::staff_space (stem);
   int flags = Stem::duration_log (stem) - 2;
   if (flags <= 0)
-    return ss;
+    return ss * stroke_scale (me);
   // A flag starts at the stem end, as the outer edge of the outermost beam
   // would; the beam-like offset is measured from the center of that beam.
   Real thickness
@@ -709,7 +722,7 @@ stemless_stroke_position (Grob *me, Direction dir)
 
   // Shorter than a quarter-note stem, so that a single stroke is as close
   // to the head as innermost_stroke_limit allows.
-  Real length = 2.5 * ss;
+  Real length = 2.5 * ss * stroke_scale (me);
   Real head_y
     = head ? Staff_symbol_referencer::get_position (head) * half_space : 0.0;
   Real stem_end = head_y + dir * length;
@@ -718,7 +731,7 @@ stemless_stroke_position (Grob *me, Direction dir)
       && dir * stem_end < 0)
     stem_end = 0.0;
 
-  Real y = stem_end - dir * ss;
+  Real y = stem_end - dir * ss * stroke_scale (me);
   Grob *staff = Staff_symbol_referencer::get_staff_symbol (stem);
   Interval lines = staff ? Staff_symbol::line_span (staff) : Interval ();
   if (!lines.is_empty ())

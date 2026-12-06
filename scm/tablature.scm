@@ -170,12 +170,12 @@ This markup command is used to implement @code{\\clef moderntab} within a
          (ly:grob-set-nested-property! grob '(bound-details left padding) 0.5))
     (ly:line-spanner::print grob)))
 
-;; for \tabFullNotation, the stem tremolo beams are too big in comparison to
-;; normal staves; this wrapper function scales accordingly:
+;; The stem tremolo stroke width for \tabFullNotation.
+;; ly:stem-tremolo::calc-width already scales the width by length-fraction,
+;; which TabStaff sets to undo its larger staff space; kept for
+;; compatibility.
 (define-public (stem-tremolo::calc-tab-width grob)
-  (let ((width (ly:stem-tremolo::calc-width grob))
-        (staff-space (ly:staff-symbol-staff-space grob)))
-    (/ width staff-space)))
+  (ly:stem-tremolo::calc-width grob))
 
 
 ;; a callback for custom fret labels

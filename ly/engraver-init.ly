@@ -440,6 +440,7 @@ multiple voices on the same staff."
   \override Beam.length-fraction = #(magstep -4)
   \override Beam.beam-thickness = #0.35
   \override StemTremolo.beam-thickness = #0.35
+  \override StemTremolo.length-fraction = #(magstep -4)
 
   \description "A voice context used to render notes of a reduced size,
 intended primarily for adding cue notes to a staff.  Usually left to be
@@ -1246,9 +1247,10 @@ etc., properly."
   \override Beam.length-fraction = #0.62
   %% the same goes for tremolo beams
   \override StemTremolo.beam-thickness = #0.32
-  %% NOTE: in lily/stem-tremolo.cc, we have length-fraction = 1,
-  %% and the tablature staff space is scaled (1.5 by default),
-  %% so we use the inversion of the scale factor:
+  %% The stroke width and placement distances of stem tremolos
+  %% scale with length-fraction, and the tablature staff space is
+  %% scaled (1.5 by default), so we use the inversion of the scale
+  %% factor:
   \override StemTremolo.length-fraction = #(lambda (grob)
                                                (/ 1 (ly:staff-symbol-staff-space grob)))
   \override StemTremolo.beam-width = #stem-tremolo::calc-tab-width
