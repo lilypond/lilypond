@@ -1,4 +1,4 @@
-\version "2.19.21"
+\version "2.27.3"
 
 \header {
   texidoc = "Ledger lines are shortened when there are accidentals.
@@ -36,12 +36,11 @@ quartersB = \relative c''' {
 
 {
   \omit Staff.Clef
-  \omit Staff.TimeSignature
   \override Staff.StaffSymbol.line-count = #1
   \override Staff.StaffSymbol.ledger-extra = 5
 
   \set Staff.extraNatural = ##f
-  \cadenzaOn
+  \senzaMisura
 
   \override Staff.StaffSymbol.ledger-positions = #'(0 1)
   \wholeA

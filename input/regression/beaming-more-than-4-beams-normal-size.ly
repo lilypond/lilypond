@@ -1,5 +1,5 @@
 
-\version "2.21.0"
+\version "2.27.3"
 
 \header{
 texidoc="
@@ -15,12 +15,11 @@ it comes to beam quanting/@/scoring/@/positioning."
   \context {
     \Staff
     \omit Clef
-    \omit TimeSignature
   }
 }
 
 testMusic = {
-  \cadenzaOn
+  \senzaMisura
    a8[ 8]
    16[ 16]
    32[ 32]

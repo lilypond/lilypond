@@ -1,15 +1,14 @@
-\version "2.23.13"
+\version "2.27.3"
 
 \layout {
   \context {
     \Staff
     \omit Clef
-    \omit TimeSignature
   }
 }
 
 staffMusic = \fixed c' {
-  \cadenzaOn
+  \senzaMisura
 
   \sectionLabel \markup \tiny "No Art."
   f2

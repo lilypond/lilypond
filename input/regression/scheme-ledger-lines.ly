@@ -95,7 +95,7 @@ m = {
 }
 
 \score {
-  { \cadenzaOn \m \bar "||" }
+  { \senzaMisura \m \bar "||" }
   \layout {
     indent = 0
     \context {
@@ -103,7 +103,6 @@ m = {
       \override StaffSymbol.line-positions = #staff-lines
       \override StaffSymbol.ledger-positions = #ledger-pattern
       \override StaffSymbol.ledger-extra = #extra-ledgers
-      \omit TimeSignature
     }
   }
 }

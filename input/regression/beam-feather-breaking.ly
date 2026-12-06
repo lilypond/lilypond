@@ -1,4 +1,4 @@
-\version "2.17.30"
+\version "2.27.3"
 \header  {
   texidoc = "Feathered beams should have the same progress of their feathering
 at the end of a line break as they do at the beginning of the next line."
@@ -13,8 +13,7 @@ at the end of a line break as they do at the beginning of the next line."
 
 \new Staff <<
   \relative c' {
-    \cadenzaOn
-    \omit Staff.TimeSignature
+    \senzaMisura
     \override Voice.Beam.breakable = ##t
     \once \override Voice.Beam.grow-direction = #RIGHT
     a32[ b c d e f g a ]
@@ -24,8 +23,7 @@ at the end of a line break as they do at the beginning of the next line."
 
 \new Staff <<
   \relative c' {
-    \cadenzaOn
-    \omit Staff.TimeSignature
+    \senzaMisura
     \override Voice.Beam.breakable = ##t
     \once \override Voice.Beam.grow-direction = #RIGHT
     a32[ b c d \bar "" \break e f g a b c d e f g a ] \bar "|"
@@ -33,8 +31,7 @@ at the end of a line break as they do at the beginning of the next line."
 
 \new Staff <<
   \relative c' {
-    \cadenzaOn
-    \omit Staff.TimeSignature
+    \senzaMisura
     \override Voice.Beam.breakable = ##t
     \once \override Voice.Beam.grow-direction = #RIGHT
     a32[ b c d e f g a \bar "" \break b c d e f g a ] \bar "|"
@@ -42,8 +39,7 @@ at the end of a line break as they do at the beginning of the next line."
 
 \new Staff <<
   \relative c' {
-    \cadenzaOn
-    \omit Staff.TimeSignature
+    \senzaMisura
     \override Voice.Beam.breakable = ##t
     \once \override Voice.Beam.grow-direction = #RIGHT
     a32[ b c d e f g a b c d \bar "" \break e f g a ] \bar "|"
@@ -51,8 +47,7 @@ at the end of a line break as they do at the beginning of the next line."
 
 \new Staff <<
   \relative c' {
-    \cadenzaOn
-    \omit Staff.TimeSignature
+    \senzaMisura
     \override Voice.Beam.breakable = ##t
     \once \override Voice.Beam.grow-direction = #LEFT
     a32[ b c d \bar "" \break e f g a b c d e f g a ] \bar "|"
@@ -60,8 +55,7 @@ at the end of a line break as they do at the beginning of the next line."
 
 \new Staff <<
   \relative c' {
-    \cadenzaOn
-    \omit Staff.TimeSignature
+    \senzaMisura
     \override Voice.Beam.breakable = ##t
     \once \override Voice.Beam.grow-direction = #LEFT
     a32[ b c d e f g a \bar "" \break b c d e f g a ] \bar "|"
@@ -69,8 +63,7 @@ at the end of a line break as they do at the beginning of the next line."
 
 \new Staff <<
   \relative c' {
-    \cadenzaOn
-    \omit Staff.TimeSignature
+    \senzaMisura
     \override Voice.Beam.breakable = ##t
     \once \override Voice.Beam.grow-direction = #LEFT
     a32[ b c d e f g a b c d \bar "" \break e f g a ] \bar "|"
@@ -78,8 +71,7 @@ at the end of a line break as they do at the beginning of the next line."
 
 \new Staff <<
   \relative c' {
-    \cadenzaOn
-    \omit Staff.TimeSignature
+    \senzaMisura
     \override Voice.Stem.direction = #DOWN
     \override Voice.Beam.breakable = ##t
     \once \override Voice.Beam.grow-direction = #RIGHT
@@ -88,8 +80,7 @@ at the end of a line break as they do at the beginning of the next line."
 
 \new Staff <<
   \relative c' {
-    \cadenzaOn
-    \omit Staff.TimeSignature
+    \senzaMisura
     \override Voice.Stem.direction = #DOWN
     \override Voice.Beam.breakable = ##t
     \once \override Voice.Beam.grow-direction = #RIGHT
@@ -98,8 +89,7 @@ at the end of a line break as they do at the beginning of the next line."
 
 \new Staff <<
   \relative c' {
-    \cadenzaOn
-    \omit Staff.TimeSignature
+    \senzaMisura
     \override Voice.Stem.direction = #DOWN
     \override Voice.Beam.breakable = ##t
     \once \override Voice.Beam.grow-direction = #RIGHT
@@ -108,8 +98,7 @@ at the end of a line break as they do at the beginning of the next line."
 
 \new Staff <<
   \relative c' {
-    \cadenzaOn
-    \omit Staff.TimeSignature
+    \senzaMisura
     \override Voice.Stem.direction = #DOWN
     \override Voice.Beam.breakable = ##t
     \once \override Voice.Beam.grow-direction = #LEFT
@@ -118,8 +107,7 @@ at the end of a line break as they do at the beginning of the next line."
 
 \new Staff <<
   \relative c' {
-    \cadenzaOn
-    \omit Staff.TimeSignature
+    \senzaMisura
     \override Voice.Stem.direction = #DOWN
     \override Voice.Beam.breakable = ##t
     \once \override Voice.Beam.grow-direction = #LEFT
@@ -128,8 +116,7 @@ at the end of a line break as they do at the beginning of the next line."
 
 \new Staff <<
   \relative c' {
-    \cadenzaOn
-    \omit Staff.TimeSignature
+    \senzaMisura
     \override Voice.Stem.direction = #DOWN
     \override Voice.Beam.breakable = ##t
     \once \override Voice.Beam.grow-direction = #LEFT
