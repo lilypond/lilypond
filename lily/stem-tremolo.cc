@@ -59,10 +59,14 @@ Stem_tremolo::calc_slope (SCM smob)
 
   if (beam && !scm_is_eq (style, ly_symbol2scm ("constant")))
     {
+      /* The positions are in staff spaces, but the strokes are drawn with
+         dy = slope * dx in absolute units (see raw_stencil), so convert dy
+         to absolute units.  */
       Real dy = 0;
       SCM s = get_property (beam, "quantized-positions");
       if (is_number_pair (s))
-        dy = -from_scm<double> (scm_car (s)) + from_scm<double> (scm_cdr (s));
+        dy = (-from_scm<double> (scm_car (s)) + from_scm<double> (scm_cdr (s)))
+             * Staff_symbol_referencer::staff_space (beam);
 
       Grob *s2 = Beam::last_normal_stem (beam);
       Grob *s1 = Beam::first_normal_stem (beam);
