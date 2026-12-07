@@ -1300,6 +1300,8 @@ indicates the pitch interval that the fall or doit will extend
   c2\bendAfter -6.5
   c2\bendAfter 8
   c2\bendAfter -8
+  <c, e g c>\bendAfter 2
+  <c\bendAfter -2 e g\bendAfter 2 c>
 }
 @end lilypond
 

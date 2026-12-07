@@ -382,6 +382,16 @@ be forced to get beamed together:
 @itemize
 
 @item
+Falls and doits now work with chords.
+
+@lilypond[quote,verbatim]
+\relative {
+  <c' e g c>\bendAfter 2
+  <c\bendAfter -2 e g\bendAfter 2 c>
+}
+@end lilypond
+
+@item
 Tempo marks and spanners are now available.  Their engravers
 default to working at @code{Score} level. A @code{TempoSpanner} is
 started with @code{\tempoSpan}.  It ends at next @code{TempoMark},
