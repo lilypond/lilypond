@@ -47,35 +47,35 @@ Rhythmic_music_iterator::process (Moment m)
 
       Context *c = get_context ();
       Stream_event *ev = get_music ()->to_event ();
-      SCM arts = get_property (ev, "articulations");
 
-      if (scm_is_pair (arts))
+      // There is no point in broadcasting articulations like
+      // harmonic events that nobody listens to.  Those work
+      // exclusively as articulations.
+      SCM listened = SCM_EOL;
+      SCM unlistened = SCM_EOL;
+      for (SCM arts = get_property (ev, "articulations"); scm_is_pair (arts);
+           arts = scm_cdr (arts))
         {
-          // There is no point in broadcasting articulations like
-          // harmonic events that nobody listens to.  Those work
-          // exclusively as articulations.
-          SCM listened = SCM_EOL;
-          SCM unlistened = SCM_EOL;
-          for (; scm_is_pair (arts); arts = scm_cdr (arts))
-            {
-              SCM art = scm_car (arts);
+          SCM art = scm_car (arts);
 
-              if (c->event_source ()->is_listened_class (
-                    get_property (unsmob<Stream_event> (art), "class")))
-                listened = scm_cons (art, listened);
-              else
-                unlistened = scm_cons (art, unlistened);
-            }
+          if (c->event_source ()->is_listened_class (
+                get_property (unsmob<Stream_event> (art), "class")))
+            listened = scm_cons (art, listened);
+          else
+            unlistened = scm_cons (art, unlistened);
+        }
+
+      if (!scm_is_null (listened))
+        {
+          // We only need to write back if any articulation is removed
           set_property (ev, "articulations",
                         scm_reverse_x (unlistened, SCM_EOL));
-          c->event_source ()->broadcast (ev);
-          arts = scm_reverse_x (listened, SCM_EOL);
-          for (; scm_is_pair (arts); arts = scm_cdr (arts))
-            c->event_source ()->broadcast (
-              unsmob<Stream_event> (scm_car (arts)));
+          listened = scm_reverse_x (listened, SCM_EOL);
         }
-      else
-        c->event_source ()->broadcast (ev);
+      c->event_source ()->broadcast (ev);
+
+      for (SCM arts = listened; scm_is_pair (arts); arts = scm_cdr (arts))
+        c->event_source ()->broadcast (unsmob<Stream_event> (scm_car (arts)));
 
       ev->unprotect ();
     }
