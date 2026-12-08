@@ -77,6 +77,13 @@ def png_dims(fn: str) -> Tuple[int, int]:
     return (w, h)
 
 
+def image_size_attributes(fn: str) -> str:
+    """The width and height attributes of an <img> element showing the PNG
+    file FN."""
+    (w, h) = png_dims(fn)
+    return f'width="{w}" height="{h}"'
+
+
 def read_file(fn: str, n: int =-1) -> bytes:
     with open(fn, 'rb') as f:
         return f.read(n)
@@ -365,18 +372,27 @@ class ImageLink (FileLink):
     def get_cell_html(self, name: str, oldnew: int) -> str:
         base = os.path.splitext(self.file_names[oldnew])[0]
 
+        # The results page can show hundreds of images; served from GitLab
+        # Pages, loading them all at once runs into its rate limit.  With
+        # loading="lazy", the browser loads only those near the visible part
+        # of the page, but it can tell which those are only if every image
+        # keeps its size before it is loaded.
         if self.image_exists[0] and self.image_exists[1] and self.distance() > 0:
             newimg = os.path.relpath(self.file_names[1], self.dest_dir)
             oldimg = os.path.relpath(self.file_names[0], self.dest_dir)
             diffimg = os.path.splitext(newimg)[0] + '.diff.png'
+            newsize = image_size_attributes(self.file_names[1])
+            oldsize = image_size_attributes(self.file_names[0])
+            diffsize = image_size_attributes(
+                os.path.splitext(self.file_names[1])[0] + '.diff.png')
 
             if (oldnew == 0):
                 return '''
 <figure class="reactive_img">
   <div>
-    <div class="oldimg"><img alt="new image" src="%(newimg)s" /></div>
-    <div class="newimg"><img alt="old image" src="%(oldimg)s" /></div>
-    <div class="invisible"><img alt="old image" src="%(oldimg)s" /></div>
+    <div class="oldimg"><img alt="new image" src="%(newimg)s" %(newsize)s loading="lazy" /></div>
+    <div class="newimg"><img alt="old image" src="%(oldimg)s" %(oldsize)s loading="lazy" /></div>
+    <div class="invisible"><img alt="old image" src="%(oldimg)s" %(oldsize)s loading="lazy" /></div>
   </div>
   <figcaption><span>&nbsp;</span></figcaption>
 </figure>
@@ -385,9 +401,9 @@ class ImageLink (FileLink):
                 return '''
 <figure class="diff_img">
   <div>
-    <div class="oldimg"><img alt="old image" src="%(newimg)s" /></div>
-    <div class="diffimg"><img alt="diff image" src="%(diffimg)s" /></div>
-    <div class="invisible"><img alt="diff image" src="%(diffimg)s" /></div>
+    <div class="oldimg"><img alt="old image" src="%(newimg)s" %(newsize)s loading="lazy" /></div>
+    <div class="diffimg"><img alt="diff image" src="%(diffimg)s" %(diffsize)s loading="lazy" /></div>
+    <div class="invisible"><img alt="diff image" src="%(diffimg)s" %(diffsize)s loading="lazy" /></div>
   </div>
   <figcaption><span>&nbsp;</span></figcaption>
 </figure>
@@ -400,11 +416,12 @@ class ImageLink (FileLink):
 
             if self.image_exists[oldnew]:
                 img = os.path.relpath(self.file_names[oldnew], self.dest_dir)
+                size = image_size_attributes(self.file_names[oldnew])
                 return '''
 <figure class="unchanged_img">
-  <div><img alt="image of music" src="%s" /></div>
+  <div><img alt="image of music" src="%(img)s" %(size)s loading="lazy" /></div>
 </figure>
-''' % img
+''' % locals()
 
         return ''
 
