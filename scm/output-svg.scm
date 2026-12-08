@@ -490,15 +490,16 @@ arguments."
                                (string-append (ly-getcwd) "/" raw-file))))
 
                 (set! have-grob-cause? #t)
-                (format #f "<a style=\"color:inherit;\" xlink:href=\"textedit://~a:~a:~a:~a\">\n"
-                        ;; Backslashes are not valid
-                        ;; file URI path separators.
-                        (ly:string-percent-encode
-                         (ly:string-substitute "\\" "/" file))
+                (format #f "<a style=\"color:inherit;\" xlink:href=\"~a\">\n"
+                        (ly:make-point-and-click-uri
+                          ;; Backslashes are not valid
+                          ;; file URI path separators.
+                          (ly:string-percent-encode
+                           (ly:string-substitute "\\" "/" file))
 
-                        (cadr location)
-                        (caddr location)
-                        (1+ (cadddr location))))))
+                          (cadr location)
+                          (caddr location)))
+                )))
        "")))
 
 (define (png-file file-name width height factor background-color)

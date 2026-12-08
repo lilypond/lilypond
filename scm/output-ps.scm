@@ -233,22 +233,22 @@ output glyphs as described by the Cairo structure `cairo_text_cluster_t`."
 
               (if (and (< 0 (interval-length x-ext))
                        (< 0 (interval-length y-ext)))
-                  (ly:format " ~4f ~4f ~4f ~4f (textedit://~a:~a:~a:~a) mark_URI\n"
+                  (ly:format " ~4f ~4f ~4f ~4f (~a) mark_URI\n"
                              (+ (car offset) (car x-ext))
                              (+ (cdr offset) (car y-ext))
                              (+ (car offset) (cdr x-ext))
                              (+ (cdr offset) (cdr y-ext))
 
-                             (ly:string-percent-encode
-                              (if (eq? PLATFORM 'windows)
-                                  ;; Backslashes are not valid
-                                  ;; file URI path separators.
-                                  (ly:string-substitute "\\" "/" file)
-                                  file))
+                             (ly:make-point-and-click-uri
+                               (ly:string-percent-encode
+                                (if (eq? PLATFORM 'windows)
+                                    ;; Backslashes are not valid
+                                    ;; file URI path separators.
+                                    (ly:string-substitute "\\" "/" file)
+                                    file))
 
-                             (cadr location)
-                             (caddr location)
-                             (1+ (cadddr location)))
+                               (cadr location)
+                               (caddr location)))
                   ""))
             ""))
       ""))

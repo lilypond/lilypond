@@ -29,6 +29,15 @@
              (lily curried-definitions)
              (ice-9 match))
 
+(define-public (ly:make-point-and-click-uri percent-encoded-path line column)
+  "Make a URI string to open the file at @var{percent-encoded-path} in a text
+editor with the insertion point (cursor) at @var{line} and @var{column}."
+  (ly:format "textedit://~a:~a:~a:~a"
+             percent-encoded-path
+             line
+             column
+             (1+ column)))
+
 (define-public (randomize-rand-seed)
   (let* ((fixed-seed (ly:get-option 'random-seed))
          (seed (if (number? fixed-seed)

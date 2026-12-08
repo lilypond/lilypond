@@ -822,6 +822,19 @@ accessing the @code{glyph-name} property of a specific @code{NoteHead}
 grob, or by calling @code{select-head-glyph} for a specific notehead
 style and duration-log.
 
+@item
+The new Scheme function @code{ly:make-point-and-click-uri} creates the URIs used
+for point and click functionality in PDF and SVG files.  This function can be
+redefined to add URIs appropriate for text editors directly to PDF and SVG
+files. For example, to create URIs for Visual Studio Code:
+@lilypond[verbatim,quote]
+#(set! ly:make-point-and-click-uri (lambda (percent-encoded-path line column)
+  (ly:format "vscode://file~a:~a:~a"
+             percent-encoded-path
+             line
+             (1+ column))))
+@end lilypond
+
 @end itemize
 
 

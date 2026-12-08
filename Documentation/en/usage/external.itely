@@ -78,6 +78,20 @@ export LYEDITOR="code --goto %(file)s:%(line)s:%(column)s"
 add the line @code{(server-start)} to your @file{~/.emacs} file, otherwise
 every click on an object in the PDF will open a new Emacs window.}
 
+If you cannot configure your PDF viewer to use the
+@file{lilypond-invoke-editor} script, you can redefine the Scheme function
+@code{ly:make-point-and-click-uri} to add URIs appropriate for your editor
+directly to PDF files. For example,
+
+@lilypond[verbatim,quote]
+#(set! ly:make-point-and-click-uri (lambda (percent-encoded-path line column)
+  (ly:format "vscode://file~a:~a:~a"
+             percent-encoded-path
+             line
+             (1+ column))))
+@end lilypond
+
+should open Visual Studio Code from PDFs.
 
 @node Using GNOME for point and click
 @unnumberedsubsubsec Using GNOME
