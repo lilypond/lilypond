@@ -193,7 +193,7 @@ public:
   {
     const auto translation (d * (at (d) + d * padding - h.at (-d)));
     if (translation > decltype (translation) (0))
-      h.translate (translation);
+      h.translate (d * translation);
     unite (h);
   }
 

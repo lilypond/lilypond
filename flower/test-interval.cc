@@ -549,6 +549,23 @@ protected:
       EQUAL (iv.right (), pos_infinity ());
     }
   }
+  void test_unite_disjoint ()
+  {
+    {
+      IVT iv {T (1), T (5)};
+      IVT h {T (3), T (5)};
+      iv.unite_disjoint (h, T (2), RIGHT);
+      EQUAL (iv.left (), T (1));
+      EQUAL (iv.right (), T (9));
+    }
+    {
+      IVT iv {T (4), T (6)};
+      IVT h {T (3), T (5)};
+      iv.unite_disjoint (h, T (2), LEFT);
+      EQUAL (iv.left (), T (0));
+      EQUAL (iv.right (), T (6));
+    }
+  }
 };
 
 TEST (Interval_math_test<Mint>, add_point_mint)
@@ -624,6 +641,16 @@ TEST (Interval_math_test<double>, unite_double)
 TEST (Interval_math_test<vsize>, unite_vsize)
 {
   test_unite ();
+}
+
+TEST (Interval_math_test<double>, unite_disjoint_double)
+{
+  test_unite_disjoint ();
+}
+
+TEST (Interval_math_test<vsize>, unite_disjoint_vsize)
+{
+  test_unite_disjoint ();
 }
 
 TEST (Interval_test, clamp_double_nan)
