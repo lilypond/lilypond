@@ -77,7 +77,7 @@ ViolinSolo = \relative c' {
   \set Score.rehearsalMarkFormatter = #format-mark-box-numbers
   \override Score.VoltaBracket.font-family = #'sans
   \override Score.VoltaBracket.extra-offset = #'(0 . 1)
-  \override SpacingSpanner.uniform-stretching = ##t
+  \override Score.SpacingSpanner.uniform-stretching = ##t
 
   \voiceOne
 
