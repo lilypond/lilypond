@@ -20,11 +20,13 @@
 #include "property-iterator.hh"
 
 #include "context-def.hh"
+#include "engraver-group.hh"
 #include "global-context.hh"
 #include "international.hh"
+#include "lily-imports.hh"
 #include "music.hh"
 
-bool check_grob (Music *mus, SCM sym);
+bool check_grob (Music *mus, SCM sym, Context *c);
 
 /**
    There is no real processing to a property: just lookup the
@@ -79,15 +81,42 @@ Property_unset_iterator::process (Moment mom)
 }
 
 bool
-check_grob (Music *mus, SCM sym)
+check_grob (Music *mus, SCM sym, Context *ctx)
 {
   bool g
     = from_scm<bool> (scm_object_property (sym, ly_symbol2scm ("is-grob?")));
 
   if (!g)
-    mus->warning (_f ("not a grob name, `%s'", ly_symbol2string (sym)));
-
-  return g;
+    {
+      mus->warning (_f ("not a grob name, `%s'", ly_symbol2string (sym)));
+      return false;
+    }
+  Context *c = ctx;
+  // We don't warn if there is a possibility of a subcontext heeding the
+  // override.  Checking for actual subcontexts is not reliable: they may get
+  // created later.
+  // What we really want is if (scm_is_pair (c->acceptance_.get_list ()))
+  if (!c->is_bottom_context ())
+    return true;
+  // Find the innermost context creating the grob
+  while (auto * eg = dynamic_cast<Engraver_group *> (c->implementation ()))
+    {
+      if (eg->creates_grob (sym))
+        {
+          // Why check for delegated grobs now instead of right at the start?
+          // Because we want the typical cost for overrides to be just a single
+          // hashtable check.  Delegated grobs are few.  Checking only when we
+          // would otherwise warn means that the cost of checking stays
+          // negligible.
+          if (c != ctx && scm_is_false (Lily::delegated_grob_p (sym)))
+            mus->warning (_f ("No %s in %s, did you mean %s.%s ?",
+                              ly_symbol2string (sym).c_str (), ctx->context_name ().c_str (),
+                              c->context_name ().c_str (), ly_symbol2string (sym).c_str ()));
+          break;
+        }
+      c = c->get_parent ();
+    }
+  return true;
 }
 
 SCM
@@ -108,7 +137,7 @@ void
 Push_property_iterator::process (Moment m)
 {
   SCM sym = get_property (get_music (), "symbol");
-  if (check_grob (get_music (), sym))
+  if (check_grob (get_music (), sym, get_context ()))
     {
       SCM grob_property_path = get_property_path (get_music ());
       SCM val = get_property (get_music (), "grob-value");
@@ -145,7 +174,7 @@ Pop_property_iterator::process (Moment mom)
   SCM sym = get_property (m, "symbol");
   SCM once = get_property (m, "once");
 
-  if (check_grob (m, sym))
+  if (check_grob (m, sym, get_context ()))
     {
       SCM grob_property_path = get_property_path (m);
 

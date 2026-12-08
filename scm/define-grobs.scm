@@ -4552,3 +4552,16 @@ turn it into a one-element list in @code{meta.classes}.
 
 (define-session-public all-grob-descriptions
   (sort (map completize-grob-entry all-grob-descriptions-data) alist<?))
+
+;; This is used for suppressing warnings for grobs produced by delegating to a
+;; source engraver living in a context different from the originating engraver
+
+(define-public delegated-grob? (make-object-property))
+
+(for-each
+ (lambda (g) (set! (delegated-grob? g) #t))
+ '(Accidental AccidentalCautionary AccidentalSuggestion
+   BalloonText
+   Footnote
+   LeftEdge
+   Parentheses))

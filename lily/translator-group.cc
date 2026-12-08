@@ -147,6 +147,7 @@ Translator_group::create_child_translator (SCM sev)
 
       if (ly_is_symbol (trans))
         trans = get_translator_creator (trans);
+      SCM creator = trans;
       if (ly_is_procedure (trans))
         trans = ly_call (trans, cs);
       if (ly_cheap_is_list (trans))
@@ -160,9 +161,9 @@ Translator_group::create_child_translator (SCM sev)
             ly_assoc_get (ly_symbol2scm ("is-layout"), trans,
                           is_midi ? SCM_BOOL_F : SCM_BOOL_T));
           if (is_midi && !is_layout)
-            trans = (new Scheme_performer (trans, new_context))->unprotect ();
+            trans = (new Scheme_performer (creator, trans, new_context))->unprotect ();
           else
-            trans = (new Scheme_engraver (trans, new_context))->unprotect ();
+            trans = (new Scheme_engraver (creator, trans, new_context))->unprotect ();
         }
       Translator *instance = unsmob<Translator> (trans);
       if (!instance)

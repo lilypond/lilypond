@@ -73,6 +73,8 @@ symbol.
   SCM res = global_translator_dict_rev.is_bound ()
               ? scm_hashq_ref (global_translator_dict_rev, creator, SCM_BOOL_F)
               : SCM_BOOL_F;
+  if (scm_is_false (res))
+    return res;
   SCM_ASSERT_TYPE (scm_is_pair (res), creator, SCM_ARG1, __FUNCTION__,
                    "translator definition");
   return scm_car (res);
@@ -87,6 +89,8 @@ Return an alist of properties of translator definition @var{creator}.
   SCM res = global_translator_dict_rev.is_bound ()
               ? scm_hashq_ref (global_translator_dict_rev, creator, SCM_BOOL_F)
               : SCM_BOOL_F;
+  if (scm_is_false (res))
+    return res;
   SCM_ASSERT_TYPE (scm_is_pair (res), creator, SCM_ARG1, __FUNCTION__,
                    "translator definition");
   return scm_cdr (res);

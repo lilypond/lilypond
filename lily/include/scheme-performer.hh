@@ -36,6 +36,7 @@ struct Preinit_Scheme_performer
 
   // Alist of listened-symbol . scheme-function
   SCM per_instance_listeners_;
+  SCM creator_;
   Preinit_Scheme_performer ();
 };
 
@@ -46,7 +47,7 @@ class Scheme_performer final : Preinit_Scheme_performer, public Performer
 {
 public:
   TRANSLATOR_FAMILY_DECLARATIONS (Scheme_performer)
-  Scheme_performer (SCM definition, Context *c);
+  Scheme_performer (SCM creator, SCM definition, Context *c);
 
   // Public wrappers: Performer::announce () is protected.  The Audio_element
   // is owned by the Performance; Scheme never sees the pointer, and the
@@ -57,7 +58,7 @@ public:
                       const std::string &text);
   void announce_raw (Stream_event *cause, Audio_raw_event::Kind kind,
                      uint8_t status, std::string data);
-
+  SCM translator_description () const override;
 protected:
   ~Scheme_performer ();
 

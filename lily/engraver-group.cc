@@ -23,7 +23,9 @@
 #include "global-context.hh"
 #include "grob.hh"
 #include "grob-properties.hh"
+#include "ly-scm-list.hh"
 #include "paper-score.hh"
+#include "scm-hash.hh"
 #include "translator-dispatch-list.hh"
 #include "warn.hh"
 
@@ -227,6 +229,27 @@ Engraver_group::do_announces ()
   while (pending_grobs ());
 }
 
+bool
+Engraver_group::creates_grob (SCM sym)
+{
+  if (SCM_UNBNDP (creates_grob_hash_))
+    {
+      creates_grob_hash_ = Scheme_hash_table::make_smob ();
+      SCM tl = get_simple_trans_list ();
+      for (SCM tr: as_ly_scm_list (tl))
+        {
+          SCM dsc = unsmob<Translator> (tr)->translator_description ();
+          if (!scm_is_pair (dsc))
+            continue;
+          SCM grobs = scm_assq_ref (dsc, ly_symbol2scm ("grobs-created"));
+          for (SCM g: as_ly_scm_list (grobs))
+            unsmob<Scheme_hash_table> (creates_grob_hash_)->set (g, SCM_BOOL_T);
+        }
+    }
+  auto g = unsmob<Scheme_hash_table> (creates_grob_hash_)->get (sym);
+  return g && from_scm<bool> (*g);
+}
+
 Engraver_group::Engraver_group ()
 {
   acknowledge_hash_table_drul_[LEFT] = scm_c_make_hash_table (61);
@@ -261,4 +284,5 @@ Engraver_group::derived_mark () const
 {
   scm_gc_mark (acknowledge_hash_table_drul_[LEFT]);
   scm_gc_mark (acknowledge_hash_table_drul_[RIGHT]);
+  scm_gc_mark (creates_grob_hash_);
 }

@@ -21,6 +21,7 @@
 #define ENGRAVER_GROUP_HH
 
 #include "engraver.hh"
+#include "lily-proto.hh"
 #include "translator-group.hh"
 
 #include <vector>
@@ -41,6 +42,7 @@ public:
 struct Preinit_Engraver_group
 {
   Drul_array<SCM> acknowledge_hash_table_drul_ {SCM_EOL, SCM_EOL};
+  SCM creates_grob_hash_ = SCM_UNDEFINED;
 };
 
 class Engraver_group : Preinit_Engraver_group, public Translator_group
@@ -61,7 +63,7 @@ public:
                                                   Direction start_end);
   void add_grob_to_announce (Grob_info, Direction start_end);
   bool pending_grobs () const;
-
+  bool creates_grob (SCM sym);
 private:
   virtual void acknowledge_grobs ();
 };

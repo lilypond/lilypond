@@ -31,6 +31,7 @@ Preinit_Scheme_engraver::Preinit_Scheme_engraver ()
 {
   initialize_function_ = SCM_EOL;
   finalize_function_ = SCM_EOL;
+  creator_ = SCM_EOL;
 
   per_instance_listeners_ = SCM_EOL;
   for (int i = 0; i < TRANSLATOR_METHOD_PRECOMPUTE_COUNT; i++)
@@ -62,9 +63,17 @@ Scheme_engraver::fetch_precomputable_methods (SCM ptrs[])
     ptrs[i] = precomputable_methods_[i];
 }
 
-Scheme_engraver::Scheme_engraver (SCM definition, Context *c)
+SCM
+Scheme_engraver::translator_description () const
+{
+  return ly_translator_description (creator_);
+}
+
+Scheme_engraver::Scheme_engraver (SCM creator, SCM definition, Context *c)
   : Engraver (c)
 {
+  creator_ = creator;
+      
   precomputable_methods_[START_TRANSLATION_TIMESTEP]
     = callable (ly_symbol2scm ("start-translation-timestep"), definition);
   precomputable_methods_[STOP_TRANSLATION_TIMESTEP]
@@ -120,9 +129,7 @@ Scheme_engraver::Scheme_engraver (SCM definition, Context *c)
 
   scm_remember_upto_here_2 (definition, listeners);
   scm_remember_upto_here_2 (hash1, hash2);
-
-  // TODO: hook up description, props read/written, grobs created
-  // etc. to provide automatic documentation.
+  scm_remember_upto_here (creator);
 }
 
 SCM
@@ -171,6 +178,7 @@ Scheme_engraver::derived_mark () const
   scm_gc_mark (initialize_function_);
   scm_gc_mark (finalize_function_);
   scm_gc_mark (per_instance_listeners_);
+  scm_gc_mark (creator_);
   scm_gc_mark (interface_acknowledger_hash_[START]);
   scm_gc_mark (interface_acknowledger_hash_[STOP]);
 }

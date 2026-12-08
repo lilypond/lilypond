@@ -95,6 +95,10 @@ public:                                                                       \
 public:                                                                       \
   NAME (Context *);                                                           \
   static void boot ();                                                        \
+  SCM translator_description () const override                                \
+  {                                                                           \
+    return static_translator_description ();                                  \
+  }                                                                           \
   static SCM static_translator_description ();                                \
   SCM get_listener_list () const override                                     \
   {                                                                           \
@@ -170,6 +174,7 @@ public:
   virtual void fetch_precomputable_methods (SCM methods[]) = 0;
   virtual SCM get_listener_list () const = 0;
   virtual SCM get_acknowledger (SCM sym, Direction start_end) = 0;
+  virtual SCM translator_description () const = 0;
 
 private:
   Context *context_;
@@ -227,5 +232,6 @@ void add_translator_creator (SCM creator, SCM name, SCM description);
 SCM get_translator_creator (SCM s);
 Moment get_event_length (Stream_event *s, Moment now);
 Moment get_event_length (Stream_event *s);
+SCM ly_translator_description (SCM creator);
 
 #endif // TRANSLATOR_HH

@@ -35,6 +35,7 @@ struct Preinit_Scheme_engraver
 
   // Alist of listened-symbol . scheme-function
   SCM per_instance_listeners_;
+  SCM creator_;
   Preinit_Scheme_engraver ();
 };
 
@@ -42,7 +43,7 @@ class Scheme_engraver final : Preinit_Scheme_engraver, public Engraver
 {
 public:
   TRANSLATOR_FAMILY_DECLARATIONS (Scheme_engraver)
-  Scheme_engraver (SCM definition, Context *c);
+  Scheme_engraver (SCM creator, SCM definition, Context *c);
 
 protected:
   ~Scheme_engraver ();
@@ -54,6 +55,7 @@ protected:
   bool must_be_last () const override;
   bool is_midi () const override { return is_midi_; };
   bool is_layout () const override { return is_layout_; };
+  SCM translator_description () const override;
 
 private:
   SCM get_acknowledger (SCM sym, Direction start_end) override

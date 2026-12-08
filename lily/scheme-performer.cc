@@ -26,6 +26,7 @@ Preinit_Scheme_performer::Preinit_Scheme_performer ()
   initialize_function_ = SCM_EOL;
   finalize_function_ = SCM_EOL;
   per_instance_listeners_ = SCM_EOL;
+  creator_ = SCM_EOL;
   for (int i = 0; i < TRANSLATOR_METHOD_PRECOMPUTE_COUNT; i++)
     precomputable_methods_[i] = SCM_UNDEFINED;
 }
@@ -42,9 +43,11 @@ callable (SCM symbol, SCM defn)
   return ly_is_procedure (val) ? val : SCM_UNDEFINED;
 }
 
-Scheme_performer::Scheme_performer (SCM definition, Context *c)
+Scheme_performer::Scheme_performer (SCM creator, SCM definition, Context *c)
   : Performer (c)
 {
+  creator_ = creator;
+
   precomputable_methods_[START_TRANSLATION_TIMESTEP]
     = callable (ly_symbol2scm ("start-translation-timestep"), definition);
   precomputable_methods_[STOP_TRANSLATION_TIMESTEP]
@@ -80,6 +83,7 @@ Scheme_performer::Scheme_performer (SCM definition, Context *c)
   // Scheme.
 
   scm_remember_upto_here_2 (definition, listeners);
+  scm_remember_upto_here (creator_);
 }
 
 void
@@ -115,6 +119,12 @@ Scheme_performer::finalize ()
     ly_call (finalize_function_, self_scm ());
 }
 
+SCM
+Scheme_performer::translator_description () const
+{
+  return ly_translator_description (creator_);
+}
+
 void
 Scheme_performer::derived_mark () const
 {
@@ -124,6 +134,7 @@ Scheme_performer::derived_mark () const
   scm_gc_mark (initialize_function_);
   scm_gc_mark (finalize_function_);
   scm_gc_mark (per_instance_listeners_);
+  scm_gc_mark (creator_);
 }
 
 void

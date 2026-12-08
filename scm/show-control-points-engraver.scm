@@ -75,3 +75,6 @@
    (properties-written . ())
    (description . "Create grobs to visualize control points of Bézier
 curves (ties and slurs) for ease of tweaking.")))
+
+(set! (delegated-grob? 'ControlPoint) #t)
+(set! (delegated-grob? 'ControlPolygon) #t)

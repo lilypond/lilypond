@@ -92,6 +92,7 @@ Variable construct_chord_elements ("construct-chord-elements");
 Variable default_global_scale ("default-global-scale");
 Variable default_time_signature_settings ("default-time-signature-settings");
 Variable define_markup_command_internal ("define-markup-command-internal");
+Variable delegated_grob_p ("delegated-grob?");
 Variable deprecated_translation_getter_description (
   "deprecated-translation-getter-description");
 Variable
