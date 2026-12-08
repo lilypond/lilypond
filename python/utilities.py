@@ -34,11 +34,19 @@ def escape_ly_output_string(input_string):
 
 
 def interpret_alter_element(alter_elm):
-    alter = 0
-    if alter_elm:
-        val = eval(alter_elm.get_text())
-        if type(val) in (int, float):
-            alter = val
+    try:
+        text = alter_elm.get_text().strip()
+    except AttributeError:
+        return 0
+
+    try:
+        alter = int(text)
+    except ValueError:
+        try:
+            alter = float(text)
+        except ValueError:
+            alter = 0
+
     return alter
 
 
