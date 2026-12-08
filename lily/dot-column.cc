@@ -292,7 +292,6 @@ with staff lines.
 chord-dots-limit
 dots
 positioning-done
-direction
 note-collision
 padding
                )");

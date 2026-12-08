@@ -1270,7 +1270,6 @@ often calling for a breath or caesura.")))))
      . (
         (axes . (,X))
         (chord-dots-limit . 3)
-        (direction . ,RIGHT)
         (padding . ,dot-column-interface::pad-by-one-dot-width)
         (positioning-done . ,ly:dot-column::calc-positioning-done)
         (X-extent . ,ly:axis-group-interface::width)

@@ -629,7 +629,6 @@ error (using optionally @var{location})."
 
 (define direction-polyphonic-grobs
   '(AccidentalSuggestion
-    DotColumn
     Dots
     Fingering
     LaissezVibrerTie
