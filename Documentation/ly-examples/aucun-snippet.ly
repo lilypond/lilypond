@@ -19,7 +19,6 @@
 incipitGlobal = {
   \override NoteHead.style = #'mensural
   \override Accidental.style = #'mensural
-  \override KeySignature.style = #'mensural
   \override Rest.style = #'mensural
   %\override Staff.TimeSignature.style = #'mensural
   \cadenzaOn
