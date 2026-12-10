@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: lilypond 2.27.5\n"
+"Project-Id-Version: lilypond 2.27.6\n"
 "Report-Msgid-Bugs-To: https://mail.gnu.org/mailman/listinfo/bug-lilypond\n"
-"POT-Creation-Date: 2026-11-15 16:35+0100\n"
+"POT-Creation-Date: 2026-12-10 18:45+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -48,73 +48,73 @@ msgid ""
 "%s"
 msgstr ""
 
-#: book_snippets.py:453
+#: book_snippets.py:544
 #, python-format
 msgid "deprecated ly-option used: %s=%s"
 msgstr ""
 
-#: book_snippets.py:455
+#: book_snippets.py:546
 #, python-format
 msgid "compatibility mode translation: %s=%s"
 msgstr ""
 
-#: book_snippets.py:458
+#: book_snippets.py:549
 #, python-format
 msgid "deprecated ly-option used: %s"
 msgstr ""
 
-#: book_snippets.py:460
+#: book_snippets.py:551
 #, python-format
 msgid "compatibility mode translation: %s"
 msgstr ""
 
-#: book_snippets.py:490 book_snippets.py:499
+#: book_snippets.py:581 book_snippets.py:590
 #, python-format
 msgid "ignoring invalid option %s=%s"
 msgstr ""
 
-#: book_snippets.py:630
+#: book_snippets.py:721
 #, python-format
 msgid "ignoring unknown ly option: %s"
 msgstr ""
 
-#: book_snippets.py:731
+#: book_snippets.py:825
 #, python-format
 msgid "Missing files: %s"
 msgstr ""
 
-#: book_snippets.py:769
+#: book_snippets.py:856
 #, python-format
-msgid "Could not overwrite file %s"
+msgid "Could not overwrite file %s: %s"
 msgstr ""
 
-#: book_snippets.py:860
+#: book_snippets.py:952
 #, python-format
 msgid "Running through filter `%s'"
 msgstr ""
 
-#: book_snippets.py:885
+#: book_snippets.py:970
 #, python-format
 msgid "`%s' failed (%d)"
 msgstr ""
 
-#: book_snippets.py:886
+#: book_snippets.py:971
 msgid "The ly.error log is as follows:"
 msgstr ""
 
-#: book_snippets.py:1032
+#: book_snippets.py:1117
 #, python-format
 msgid "Converting MusicXML file `%s'..."
 msgstr ""
 
-#: book_snippets.py:1061
+#: book_snippets.py:1147
 #, python-format
 msgid ""
 "%s: duplicate filename but different contents of original file,\n"
 "printing diff against existing file."
 msgstr ""
 
-#: book_snippets.py:1077
+#: book_snippets.py:1163
 #, python-format
 msgid ""
 "%s: duplicate filename but different contents of converted lilypond file,\n"
@@ -1206,14 +1206,14 @@ msgid ""
 "<%s>) to LilyPond input.\n"
 msgstr ""
 
-#: abc2ly.py:1642 convert-ly.py:95 etf2ly.py:1231 lilypond-book.py:275
+#: abc2ly.py:1642 convert-ly.py:95 etf2ly.py:1231 lilypond-book.py:304
 #: midi2ly.py:1212 musicxml2ly.py:5295 main.cc:154
 msgid "show version number and exit"
 msgstr ""
 
 #. Bug in option parser: --output =foe is taken as an abbreviation
 #. for --output-format.
-#: abc2ly.py:1645 convert-ly.py:99 etf2ly.py:1227 lilypond-book.py:160
+#: abc2ly.py:1645 convert-ly.py:99 etf2ly.py:1227 lilypond-book.py:167
 #: midi2ly.py:1179 musicxml2ly.py:5275 main.cc:131
 msgid "show this help and exit"
 msgstr ""
@@ -1234,7 +1234,7 @@ msgstr ""
 msgid "suppress progress messages"
 msgstr ""
 
-#: abc2ly.py:1660 convert-ly.py:167 etf2ly.py:1241 lilypond-book.py:320
+#: abc2ly.py:1660 convert-ly.py:167 etf2ly.py:1241 lilypond-book.py:349
 #: midi2ly.py:1224 musicxml2ly.py:5508
 #, python-format
 msgid "Report bugs via %s"
@@ -1285,7 +1285,7 @@ msgid ""
 "(default), DEBUG)"
 msgstr ""
 
-#: convert-ly.py:115 lilypond-book.py:198 lilypond-book.py:214
+#: convert-ly.py:115 lilypond-book.py:217 lilypond-book.py:233
 #: musicxml2ly.py:5336 main.cc:142
 msgid "LOGLEVEL"
 msgstr ""
@@ -1321,7 +1321,7 @@ msgstr ""
 msgid "print rule descriptions during conversion"
 msgstr ""
 
-#: convert-ly.py:162 etf2ly.py:1235 lilypond-book.py:279 midi2ly.py:1213
+#: convert-ly.py:162 etf2ly.py:1235 lilypond-book.py:308 midi2ly.py:1213
 #: main.cc:156
 msgid "show warranty and copyright"
 msgstr ""
@@ -1416,204 +1416,235 @@ msgstr ""
 msgid "FORMAT"
 msgstr ""
 
-#: lilypond-book.py:170
-msgid "add DIR to include path"
-msgstr ""
-
-#: lilypond-book.py:171 lilypond-book.py:179 lilypond-book.py:206
-#: lilypond-book.py:221 lilypond-book.py:247 lilypond-book.py:255 main.cc:135
-msgid "DIR"
+#: lilypond-book.py:159
+msgid ""
+"use checksums of complete snippets including comments when distinguishing "
+"them."
 msgstr ""
 
 #: lilypond-book.py:177
+msgid "add DIR to include path"
+msgstr ""
+
+#: lilypond-book.py:178 lilypond-book.py:186 lilypond-book.py:225
+#: lilypond-book.py:240 lilypond-book.py:276 lilypond-book.py:284 main.cc:135
+msgid "DIR"
+msgstr ""
+
+#: lilypond-book.py:184
 msgid "format Texinfo output so that Info will look for images of music in DIR"
 msgstr ""
 
-#: lilypond-book.py:188
+#: lilypond-book.py:192
+msgid ""
+"run up to N jobs in parallel.  Used for converting MusicXML via musicxml2ly, "
+"and for running lilypond (unless -djob-count is already present in the --"
+"process command line option) [default: no parallelism]"
+msgstr ""
+
+#: lilypond-book.py:197 musicxml2ly.py:5433
+msgid "N"
+msgstr ""
+
+#: lilypond-book.py:207
 #, python-format
 msgid ""
 "set minimum distance between left margin and staff to PAD (in mm) [default: "
 "%default]"
 msgstr ""
 
-#: lilypond-book.py:190
+#: lilypond-book.py:209
 msgid "PAD"
 msgstr ""
 
-#: lilypond-book.py:196
+#: lilypond-book.py:215
 #, python-format
 msgid "print lilypond log messages according to LOGLEVEL [default: %default]"
 msgstr ""
 
-#: lilypond-book.py:204
+#: lilypond-book.py:223
 msgid "write lily-XXX files to DIR, link into --output dir"
 msgstr ""
 
-#: lilypond-book.py:212
+#: lilypond-book.py:231
 msgid ""
 "print log messages according to LOGLEVEL (NONE, ERROR, WARN, PROGRESS "
 "[default], DEBUG)"
 msgstr ""
 
-#: lilypond-book.py:220
+#: lilypond-book.py:239
 msgid "write output to DIR"
 msgstr ""
 
-#: lilypond-book.py:227
+#: lilypond-book.py:246
 msgid "process ly_files using COMMAND FILE..."
 msgstr ""
 
-#: lilypond-book.py:228
+#: lilypond-book.py:247
 msgid "COMMAND"
 msgstr ""
 
-#: lilypond-book.py:234
+#: lilypond-book.py:253
+msgid ""
+"if the lilypond run fails, copy up to this number of lines from its log file "
+"to the standard error stream"
+msgstr ""
+
+#: lilypond-book.py:256
+msgid "LINES"
+msgstr ""
+
+#: lilypond-book.py:263
 msgid "redirect lilypond output messages to log files"
 msgstr ""
 
-#: lilypond-book.py:240
+#: lilypond-book.py:269
 msgid "removed; using this option results in an error"
 msgstr ""
 
-#: lilypond-book.py:246
+#: lilypond-book.py:275
 msgid "do not fail if no lilypond output is found"
 msgstr ""
 
-#: lilypond-book.py:253
+#: lilypond-book.py:282
 msgid "do not fail if no PNG images are found for EPS files"
 msgstr ""
 
-#: lilypond-book.py:261
+#: lilypond-book.py:290
 msgid "write snippet output files with the same base name as their source file"
 msgstr ""
 
-#: lilypond-book.py:268 midi2ly.py:1207 musicxml2ly.py:5301
+#: lilypond-book.py:297 midi2ly.py:1207 musicxml2ly.py:5301
 msgid "be verbose"
 msgstr ""
 
-#: lilypond-book.py:284
+#: lilypond-book.py:313
 msgid "create PDF files for use with pdftex"
 msgstr ""
 
-#: lilypond-book.py:292
+#: lilypond-book.py:321
 #, python-format
 msgid ""
 "shift inline images vertically by VSHIFT (a factor of an image's height) "
 "[default: %default]"
 msgstr ""
 
-#: lilypond-book.py:295
+#: lilypond-book.py:324
 msgid "VSHIFT"
 msgstr ""
 
-#: lilypond-book.py:300
+#: lilypond-book.py:329
 msgid ""
 "run executable PROG instead of latex or, in case --pdf option is set, "
 "instead of pdflatex"
 msgstr ""
 
-#: lilypond-book.py:303 lilypond-book.py:312
+#: lilypond-book.py:332 lilypond-book.py:341
 msgid "PROG"
 msgstr ""
 
-#: lilypond-book.py:311
+#: lilypond-book.py:340
 msgid "run executable PROG instead of texi2pdf"
 msgstr ""
 
-#: lilypond-book.py:359
+#: lilypond-book.py:404
 #, python-format
 msgid "Changing directory to '%s'"
 msgstr ""
 
-#: lilypond-book.py:361
+#: lilypond-book.py:406
 #, python-format
 msgid "Invoking `%s'"
 msgstr ""
 
-#: lilypond-book.py:363
+#: lilypond-book.py:408
 #, python-format
 msgid "Processing %s.ly"
 msgstr ""
 
-#: lilypond-book.py:366
+#: lilypond-book.py:411
 #, python-format
 msgid "Running %s..."
 msgstr ""
 
 #. Next call write_ly() for each snippet once.
-#: lilypond-book.py:493
+#: lilypond-book.py:553
 msgid "Writing snippets..."
 msgstr ""
 
-#: lilypond-book.py:497
+#: lilypond-book.py:557
 msgid "Processing..."
 msgstr ""
 
-#: lilypond-book.py:502
+#: lilypond-book.py:562
 msgid "All snippets are up to date..."
 msgstr ""
 
-#: lilypond-book.py:505
+#: lilypond-book.py:565
 #, python-format
 msgid "Linking files from '%s/' to '%s/'..."
 msgstr ""
 
-#: lilypond-book.py:521
+#: lilypond-book.py:581
 #, python-format
 msgid "cannot determine format for: %s"
 msgstr ""
 
-#: lilypond-book.py:533
+#: lilypond-book.py:593
 #, python-format
 msgid "%s is up to date."
 msgstr ""
 
-#: lilypond-book.py:543
+#: lilypond-book.py:603
 #, python-format
 msgid "Writing `%s'..."
 msgstr ""
 
-#: lilypond-book.py:598
+#: lilypond-book.py:658
 msgid "Output would overwrite input file; use --output."
 msgstr ""
 
-#: lilypond-book.py:602
+#: lilypond-book.py:662
 #, python-format
 msgid "Reading `%s'"
 msgstr ""
 
-#: lilypond-book.py:608
+#: lilypond-book.py:668
 msgid "Dissecting..."
 msgstr ""
 
-#: lilypond-book.py:619
+#: lilypond-book.py:679
 #, python-format
 msgid "Processing include `%s'"
 msgstr ""
 
-#: lilypond-book.py:630
+#: lilypond-book.py:690
 #, python-format
 msgid "Removing `%s'"
 msgstr ""
 
-#: lilypond-book.py:747
+#: lilypond-book.py:730
+msgid "--job-count must be a positive integer"
+msgstr ""
+
+#: lilypond-book.py:811
 #, python-format
 msgid "Setting LilyPond's loglevel to %s"
 msgstr ""
 
-#: lilypond-book.py:752
+#: lilypond-book.py:816
 #, python-format
 msgid ""
 "Setting LilyPond's loglevel to %s (from environment variable "
 "LILYPOND_LOGLEVEL)"
 msgstr ""
 
-#: lilypond-book.py:758
+#: lilypond-book.py:822
 msgid ""
 "Setting LilyPond's output to --verbose, implied by lilypond-book's setting"
 msgstr ""
 
-#: lilypond-book.py:786
+#: lilypond-book.py:856
 #, python-format
 msgid "Compiling `%s'..."
 msgstr ""
@@ -1629,7 +1660,7 @@ msgid ""
 "  -v, --version       show version\n"
 msgstr ""
 
-#: lilypond-invoke-editor.py:133
+#: lilypond-invoke-editor.py:134
 msgid "failed to invoke editor:"
 msgstr ""
 
@@ -1996,10 +2027,6 @@ msgstr ""
 msgid "activate midi-block in .ly file"
 msgstr ""
 
-#: musicxml2ly.py:5433
-msgid "N"
-msgstr ""
-
 #: musicxml2ly.py:5438
 msgid ""
 "use <credit> information from page N to fill the fields of the \\header "
@@ -2242,16 +2269,16 @@ msgstr ""
 msgid "removing this vertical group"
 msgstr ""
 
-#: axis-group-interface.cc:689
+#: axis-group-interface.cc:688
 #, c-format
 msgid "\"%s\" is not a valid outside-staff-placement-directive"
 msgstr ""
 
-#: axis-group-interface.cc:758
+#: axis-group-interface.cc:757
 msgid "an outside-staff object should have a direction, defaulting to up"
 msgstr ""
 
-#: axis-group-interface.cc:894
+#: axis-group-interface.cc:893
 msgid "Cannot set outside-staff-priority for element and elements' Y parent."
 msgstr ""
 
@@ -2259,19 +2286,19 @@ msgstr ""
 msgid "already have a beam"
 msgstr ""
 
-#: beam-engraver.cc:200
+#: beam-engraver.cc:199
 msgid "unterminated beam"
 msgstr ""
 
-#: beam-engraver.cc:246 chord-tremolo-engraver.cc:145
+#: beam-engraver.cc:245 chord-tremolo-engraver.cc:145
 msgid "stem must have Rhythmic structure"
 msgstr ""
 
-#: beam-engraver.cc:255
+#: beam-engraver.cc:254
 msgid "stem does not fit in beam"
 msgstr ""
 
-#: beam-engraver.cc:256
+#: beam-engraver.cc:255
 msgid "beam was started here"
 msgstr ""
 
@@ -2378,7 +2405,12 @@ msgstr ""
 msgid "Coherent_ligature_engraver: setting `spacing-increment=0.01': ptr=%p"
 msgstr ""
 
-#: constrained-breaking.cc:197 constrained-breaking.cc:218
+#: constrained-breaking.cc:212
+#, c-format
+msgid "cannot fit the music into %zu systems; using %zu"
+msgstr ""
+
+#: constrained-breaking.cc:238 constrained-breaking.cc:259
 msgid "cannot find line breaking that satisfies constraints"
 msgstr ""
 
@@ -2401,7 +2433,7 @@ msgstr ""
 #. failure, so we have to log here if we want to log at all.  It would be
 #. more flexible to return null and let the caller decide whether to warn in
 #. its situation.  The caller might know a useful source location too.
-#: context-specced-music-iterator.cc:74 context.cc:559 quote-iterator.cc:144
+#: context-specced-music-iterator.cc:74 context.cc:561 quote-iterator.cc:144
 #, c-format
 msgid "cannot find or create context: %s"
 msgstr ""
@@ -2671,7 +2703,7 @@ msgstr ""
 msgid "ly:grob-list->grob-array expected a list"
 msgstr ""
 
-#: grob-property.cc:84
+#: grob-property.cc:83
 msgid "To use grob debug callbacks, configure with --enable-checking"
 msgstr ""
 
@@ -2781,12 +2813,12 @@ msgstr ""
 msgid "ignoring rest: ligature may not contain rest"
 msgstr ""
 
-#: lily-guile.cc:263
+#: lily-guile.cc:264
 #, c-format
 msgid "the property '%s' must be of type '%s', ignoring invalid value '%s'"
 msgstr ""
 
-#: lily-guile.cc:322
+#: lily-guile.cc:284 lily-guile.cc:343
 #, c-format
 msgid "the property '%s' does not exist (perhaps a typing error)"
 msgstr ""
@@ -3183,22 +3215,22 @@ msgstr ""
 msgid "ignoring out-of-range value change for MIDI property `%s'"
 msgstr ""
 
-#: midi-item.cc:101
+#: midi-item.cc:107
 #, c-format
 msgid "no such MIDI instrument: `%s'"
 msgstr ""
 
-#: midi-item.cc:190
+#: midi-item.cc:196
 #, c-format
 msgid "Unsupported MIDI time signature: (%s)/(%s)"
 msgstr ""
 
-#: midi-item.cc:272
+#: midi-item.cc:278
 #, c-format
 msgid "unsupported MIDI metronome beat: %s"
 msgstr ""
 
-#: midi-item.cc:425
+#: midi-item.cc:431
 #, c-format
 msgid "Unsupported MIDI tempo (wholes/minute): %s"
 msgstr ""
@@ -3503,7 +3535,7 @@ msgid "best score for this sys-count: %f"
 msgstr ""
 
 #: optimal-page-breaking.cc:250 page-turn-page-breaking.cc:276
-#: paper-score.cc:155
+#: paper-score.cc:156
 msgid "Drawing systems..."
 msgstr ""
 
@@ -3539,12 +3571,12 @@ msgstr ""
 msgid "page %d has been compressed"
 msgstr ""
 
-#: page-breaking.cc:1309
+#: page-breaking.cc:1311
 #, c-format
 msgid "too few pages: %ld (should have at least %ld)"
 msgstr ""
 
-#: page-breaking.cc:1314
+#: page-breaking.cc:1316
 #, c-format
 msgid "too many pages: %ld (should have at most %ld)"
 msgstr ""
@@ -3554,16 +3586,16 @@ msgid ""
 "A page layout problem has been initiated that cannot accommodate footnotes."
 msgstr ""
 
-#: page-layout-problem.cc:811
+#: page-layout-problem.cc:794
 msgid "ragged-bottom was specified, but page must be compressed"
 msgstr ""
 
-#: page-layout-problem.cc:815
+#: page-layout-problem.cc:798
 #, c-format
 msgid "compressing over-full page by %.1f staff-spaces"
 msgstr ""
 
-#: page-layout-problem.cc:1324
+#: page-layout-problem.cc:1307
 msgid "staff-affinities should only decrease"
 msgstr ""
 
@@ -3685,12 +3717,12 @@ msgstr ""
 msgid "Paper_outputter elapsed time: %.2f seconds"
 msgstr ""
 
-#: paper-score.cc:128
+#: paper-score.cc:129
 #, c-format
 msgid "Element count %zu (spanners %zu) "
 msgstr ""
 
-#: paper-score.cc:131
+#: paper-score.cc:132
 msgid "Preprocessing graphical objects..."
 msgstr ""
 
@@ -3916,7 +3948,7 @@ msgstr ""
 msgid "total length of sequential music elements is different than anticipated"
 msgstr ""
 
-#: side-position-interface.cc:495
+#: side-position-interface.cc:494
 #, c-format
 msgid "no side-axis setting found for grob %s."
 msgstr ""
@@ -3955,7 +3987,7 @@ msgstr ""
 msgid "slur trying to encompass an empty note column."
 msgstr ""
 
-#: slur.cc:404
+#: slur.cc:403
 #, c-format
 msgid "Ignoring grob for slur: %s.  avoid-slur not set?"
 msgstr ""
@@ -3996,11 +4028,11 @@ msgstr ""
 msgid "maybe input should specify polyphonic voices"
 msgstr ""
 
-#: stem-tremolo.cc:305
+#: stem-tremolo.cc:304
 msgid "Whole-note tremolo may collide with simultaneous notes."
 msgstr ""
 
-#: stem-tremolo.cc:358
+#: stem-tremolo.cc:357
 msgid "stem tremolo has no note heads"
 msgstr ""
 
@@ -4008,7 +4040,7 @@ msgstr ""
 msgid "weird stem size, check for narrow beams"
 msgstr ""
 
-#: stencil-integral.cc:475
+#: stencil-integral.cc:476
 msgid "Malformed path for path stencil."
 msgstr ""
 
@@ -4126,7 +4158,7 @@ msgid ""
 "Score_engraver or Score_performer)"
 msgstr ""
 
-#: translator-group.cc:157
+#: translator-group.cc:171
 #, c-format
 msgid "cannot find: `%s'"
 msgstr ""
@@ -4419,7 +4451,7 @@ msgstr ""
 msgid "non-UTF-8 input"
 msgstr ""
 
-#: auto-beam.scm:135
+#: auto-beam.scm:138
 msgid "Beam end fits no pattern"
 msgstr ""
 
@@ -4500,9 +4532,25 @@ msgstr ""
 msgid "No span bar glyph defined for bar glyph '~a'; ignoring."
 msgstr ""
 
+#: bend-spanner-engraver.scm:139
+msgid ""
+"No notes found to start from,\n"
+"ignoring. If you want to bend an open string, consider to override/tweak "
+"the\n"
+"'bend-me property."
+msgstr ""
+
+#: bend-spanner-engraver.scm:173
+msgid "Unbound BendSpanner, ignoring"
+msgstr ""
+
 #: chord-entry.scm:57
 #, scheme-format
 msgid "Spurious garbage following chord: ~A"
+msgstr ""
+
+#: chord-square-engraver.scm:125
+msgid "unterminated measure for chord square"
 msgstr ""
 
 #: color.scm:804
@@ -4511,40 +4559,40 @@ msgid "Requested color '~a' is not defined!"
 msgstr ""
 
 #: define-context-properties.scm:31 define-grob-properties.scm:21
-#: define-music-properties.scm:21 lily.scm:126
+#: define-music-properties.scm:21 lily.scm:171
 #, scheme-format
 msgid "symbol ~S redefined"
 msgstr ""
 
 #. barCheckSynchronize isn't properly documented or tested and we don't
 #. intend to maintain it or replace it.
-#: define-context-properties.scm:1013
+#: define-context-properties.scm:1037
 msgid "the property 'barCheckSynchronize' is deprecated"
 msgstr ""
 
-#: define-context-properties.scm:1086
+#: define-context-properties.scm:1110
 msgid ""
 "'voltaSpannerDuration' is deprecated; use the grob property "
 "VoltaBracket.musical-length"
 msgstr ""
 
-#: define-context-properties.scm:1098
+#: define-context-properties.scm:1122
 msgid ""
 "'voltaSpannerDurationAsMoment' is deprecated; use the grob property "
 "VoltaBracket.musical-length"
 msgstr ""
 
-#: define-event-classes.scm:109
+#: define-event-classes.scm:111
 #, scheme-format
 msgid "unknown parent class `~a'"
 msgstr ""
 
-#: define-event-classes.scm:143
+#: define-event-classes.scm:145
 #, scheme-format
 msgid "Cannot redefine event class `~S'"
 msgstr ""
 
-#: define-event-classes.scm:145
+#: define-event-classes.scm:147
 #, scheme-format
 msgid "Undefined parent event class `~S'"
 msgstr ""
@@ -4563,6 +4611,10 @@ msgstr ""
 msgid "EPS image dimensions could not be determined; is '~a' a valid EPS file?"
 msgstr ""
 
+#: define-markup-commands.scm:1870
+msgid "no systems found in \\score markup, does it have a \\layout block?"
+msgstr ""
+
 #: define-music-callbacks.scm:107
 #, scheme-format
 msgid "invalid tremolo repeat count: ~a"
@@ -4572,17 +4624,17 @@ msgstr ""
 msgid "ignoring in Timing context"
 msgstr ""
 
-#: define-music-types.scm:1059
+#: define-music-types.scm:1076
 #, scheme-format
 msgid "symbol expected: ~S"
 msgstr ""
 
-#: define-music-types.scm:1062
+#: define-music-types.scm:1079
 #, scheme-format
 msgid "cannot find music object: ~S"
 msgstr ""
 
-#: define-music-types.scm:1082
+#: define-music-types.scm:1099
 #, scheme-format
 msgid "bad make-music argument: ~S"
 msgstr ""
@@ -4650,6 +4702,14 @@ msgstr ""
 msgid "cannot find description for property ~S (~S)"
 msgstr ""
 
+#: duration-line-engraver.scm:257
+msgid "unterminated DurationLine"
+msgstr ""
+
+#: finger-glide-engraver.scm:289
+msgid "unterminated finger glide spanner"
+msgstr ""
+
 #: flag-styles.scm:199
 #, scheme-format
 msgid "flag stroke `~a' or `~a' not found"
@@ -4660,162 +4720,162 @@ msgstr ""
 msgid "flag ~a not found"
 msgstr ""
 
-#: framework-ps.scm:253
+#: framework-ps.scm:250
 #, scheme-format
 msgid "CFF font `~a' already embedded, skipping."
 msgstr ""
 
-#: framework-ps.scm:256
+#: framework-ps.scm:253
 #, scheme-format
 msgid ""
 "Different CFF fonts which have the same name `~a' has been detected. The "
 "font cannot be embedded."
 msgstr ""
 
-#: framework-ps.scm:261
+#: framework-ps.scm:258
 #, scheme-format
 msgid "Embedding CFF font `~a'."
 msgstr ""
 
-#: framework-ps.scm:266
+#: framework-ps.scm:263
 msgid "Initializing embedded CFF font list."
 msgstr ""
 
-#: framework-ps.scm:288
+#: framework-ps.scm:285
 #, scheme-format
 msgid ""
 "Preparing font ~a in PostScript resource directory for subfont ~a of file "
 "`~a'..."
 msgstr ""
 
-#: framework-ps.scm:304 framework-ps.scm:317 framework-ps.scm:323
+#: framework-ps.scm:301 framework-ps.scm:314 framework-ps.scm:320
 #, scheme-format
 msgid "File `~a' already exists, skipping..."
 msgstr ""
 
 #. TrueType fonts (TTF) and TrueType Collection (TTC)
-#: framework-ps.scm:310
+#: framework-ps.scm:307
 #, scheme-format
 msgid "Font ~a is TrueType font, skipping..."
 msgstr ""
 
-#: framework-ps.scm:325
+#: framework-ps.scm:322
 #, scheme-format
 msgid ""
 "Font ~S=~S cannot be used in PostScript resource directory because it uses "
 "the CFF2 format."
 msgstr ""
 
-#: framework-ps.scm:328
+#: framework-ps.scm:325
 #, scheme-format
 msgid ""
 "Font ~S=~S cannot be used in PostScript resource directory because it has an "
 "unknown format."
 msgstr ""
 
-#: framework-ps.scm:367
+#: framework-ps.scm:364
 #, scheme-format
 msgid ""
 "Font ~a cannot be loaded via Ghostscript because its font-index (~a) is not "
 "zero."
 msgstr ""
 
-#: framework-ps.scm:374
+#: framework-ps.scm:371
 #, scheme-format
 msgid ""
 "Font ~a cannot be loaded via Ghostscript because it is an OpenType/CFF "
 "Collection (OTC) font."
 msgstr ""
 
-#: framework-ps.scm:381
+#: framework-ps.scm:378
 #, scheme-format
 msgid ""
 "Font ~a cannot be used via Ghostscript because it is a TrueType font that "
 "does not have glyph names."
 msgstr ""
 
-#: framework-ps.scm:402
+#: framework-ps.scm:399
 #, scheme-format
 msgid "cannot embed ~S=~S"
 msgstr ""
 
-#: framework-ps.scm:417
+#: framework-ps.scm:414
 #, scheme-format
 msgid "cannot embed ~S=~S because PostScript doesn't support the CFF2 format"
 msgstr ""
 
-#: framework-ps.scm:421
+#: framework-ps.scm:418
 #, scheme-format
 msgid "do not know how to embed ~S=~S"
 msgstr ""
 
-#: framework-ps.scm:445
+#: framework-ps.scm:442
 #, scheme-format
 msgid "do not know how to embed font ~s ~s ~s"
 msgstr ""
 
-#: framework-ps.scm:498
+#: framework-ps.scm:495
 #, scheme-format
 msgid "Font file `~a' already exists, skipping..."
 msgstr ""
 
-#: framework-ps.scm:504
+#: framework-ps.scm:501
 #, scheme-format
 msgid "Exporting font file `~a'."
 msgstr ""
 
-#: framework-ps.scm:533
+#: framework-ps.scm:530
 #, scheme-format
 msgid "Making PostScript resource directory `~a'."
 msgstr ""
 
-#: framework-ps.scm:536
+#: framework-ps.scm:533
 #, scheme-format
 msgid "PostScript resource directory `~a' already exists."
 msgstr ""
 
-#: framework-ps.scm:538
+#: framework-ps.scm:535
 #, scheme-format
 msgid "Making CIDFont directory `~a'."
 msgstr ""
 
-#: framework-ps.scm:541
+#: framework-ps.scm:538
 #, scheme-format
 msgid "CIDFont directory `~a' already exists."
 msgstr ""
 
-#: framework-ps.scm:543
+#: framework-ps.scm:540
 #, scheme-format
 msgid "Making Font directory `~a'."
 msgstr ""
 
-#: framework-ps.scm:546
+#: framework-ps.scm:543
 #, scheme-format
 msgid "Font directory `~a' already exists."
 msgstr ""
 
-#: framework-ps.scm:550
+#: framework-ps.scm:547
 #, scheme-format
 msgid "Making font export directory `~a'."
 msgstr ""
 
-#: framework-ps.scm:553
+#: framework-ps.scm:550
 #, scheme-format
 msgid "Font export directory `~a' already exists."
 msgstr ""
 
-#: framework-ps.scm:694
+#: framework-ps.scm:691
 #, scheme-format
 msgid ""
 "conflict between embedded source files '~a' and '~a', which both have the "
 "base file name '~a'; skipping the former one"
 msgstr ""
 
-#: framework-ps.scm:750
+#: framework-ps.scm:747
 msgid "PS backend does not support SVG format"
 msgstr ""
 
-#: framework-ps.scm:833
+#: framework-ps.scm:830
 #, scheme-format
 msgid "Layout output to `~a'..."
 msgstr ""
@@ -4833,6 +4893,14 @@ msgstr ""
 #: fret-diagrams.scm:980
 #, scheme-format
 msgid "String ~a out of range 1-~a, ignoring"
+msgstr ""
+
+#: glissando-engraver.scm:64
+msgid "overwriting glissando"
+msgstr ""
+
+#: glissando-engraver.scm:123
+msgid "unterminated Glissando"
 msgstr ""
 
 #: graphviz.scm:65
@@ -4961,66 +5029,66 @@ msgstr ""
 msgid "discarding event: `~a'"
 msgstr ""
 
-#: lily.scm:118
+#: lily.scm:163
 msgid "call-after-session used after session start"
 msgstr ""
 
-#: lily.scm:123
+#: lily.scm:168
 msgid "define-session used after session start"
 msgstr ""
 
 #. Since we read from a string port, remove port name, line number,
 #. and line column from the error message.
-#: lily.scm:536
+#: lily.scm:581
 #, scheme-format
 msgid "Ignoring option -d~a=\"~a\" due to read error: ~a"
 msgstr ""
 
-#: lily.scm:540
+#: lily.scm:585
 msgid "end of string"
 msgstr ""
 
-#: lily.scm:573
+#: lily.scm:618
 #, scheme-format
 msgid "cannot find: ~A"
 msgstr ""
 
-#: lily.scm:648
+#: lily.scm:693
 #, scheme-format
 msgid "note scale expected: ~S"
 msgstr ""
 
-#: lily.scm:1018
+#: lily.scm:1106
 msgid "Success: compilation successfully completed"
 msgstr ""
 
-#: lily.scm:1019
+#: lily.scm:1107
 msgid "Compilation completed with warnings or errors"
 msgstr ""
 
-#: lily.scm:1133
+#: lily.scm:1221
 #, scheme-format
 msgid "job ~a terminated with signal: ~a"
 msgstr ""
 
-#: lily.scm:1136
+#: lily.scm:1224
 #, scheme-format
 msgid ""
 "logfile ~a (exit ~a):\n"
 "~a"
 msgstr ""
 
-#: lily.scm:1140
+#: lily.scm:1228
 #, scheme-format
 msgid "Children ~a exited with errors."
 msgstr ""
 
-#: lily.scm:1156
+#: lily.scm:1244
 #, scheme-format
 msgid "failed files: ~S"
 msgstr ""
 
-#: lily.scm:1189
+#: lily.scm:1277
 #, scheme-format
 msgid "Processing `~a'\n"
 msgstr ""
@@ -5032,7 +5100,7 @@ msgstr ""
 
 #: ly-syntax-constructors.scm:60
 #, scheme-format
-msgid "wrong type for argument ~a.  Expecting ~a, found ~s"
+msgid "wrong type for argument ~a.  Expecting ~a, found ~a"
 msgstr ""
 
 #: ly-syntax-constructors.scm:114
@@ -5061,6 +5129,22 @@ msgstr ""
 #: markup-macros.scm:419
 #, scheme-format
 msgid "Not a markup command: ~A"
+msgstr ""
+
+#: measure-counter-engraver.scm:120
+msgid "count not ended before another begun"
+msgstr ""
+
+#: measure-counter-engraver.scm:155
+msgid "measure count left unfinished"
+msgstr ""
+
+#: measure-spanner-engraver.scm:31
+msgid "cannot find start of measure spanner"
+msgstr ""
+
+#: measure-spanner-engraver.scm:63
+msgid "unterminated measure spanner"
 msgstr ""
 
 #: modal-transforms.scm:37
@@ -5171,27 +5255,32 @@ msgstr ""
 msgid "giving up on cloned grob transform"
 msgstr ""
 
-#: music-functions.scm:2385
+#: music-functions.scm:2389
 #, scheme-format
 msgid "default '~a of ~a is ~a and can't be offset"
 msgstr ""
 
-#: music-functions.scm:2416
+#: music-functions.scm:2420
 #, scheme-format
 msgid "the property '~a of ~a cannot be offset"
 msgstr ""
 
-#: music-functions.scm:2644
+#: music-functions.scm:2432
+#, scheme-format
+msgid "Cannot set subproperty; expected an alist, got ~a"
+msgstr ""
+
+#: music-functions.scm:2665
 #, scheme-format
 msgid "not a symbol list: ~a"
 msgstr ""
 
-#: music-functions.scm:2647
+#: music-functions.scm:2668
 #, scheme-format
 msgid "conflicting tag group ~a"
 msgstr ""
 
-#: music-functions.scm:2671
+#: music-functions.scm:2692
 #, scheme-format
 msgid "tag group ~a not found"
 msgstr ""
@@ -5210,61 +5299,61 @@ msgstr ""
 msgid "music expected: ~S"
 msgstr ""
 
-#: output-lib.scm:697
+#: output-lib.scm:700
 #, scheme-format
 msgid "dot glyph ~s not found"
 msgstr ""
 
-#: output-lib.scm:1188
+#: output-lib.scm:1191
 #, scheme-format
 msgid ""
 "no glyph name for alteration ~a in alteration-glyph-name-alist; try defining "
 "one in alterationGlyphs"
 msgstr ""
 
-#: output-lib.scm:2129
+#: output-lib.scm:2130
 msgid ""
 "script needs an explicit direction specifier to disambiguate between "
 "different glyphs"
 msgstr ""
 
-#: output-lib.scm:2148
+#: output-lib.scm:2149
 #, scheme-format
 msgid "script-stencil property must be pair: ~a"
 msgstr ""
 
-#: output-lib.scm:2613
+#: output-lib.scm:2614
 #, scheme-format
 msgid "~a with two line-breaks is not yet supported"
 msgstr ""
 
-#: output-lib.scm:2930
+#: output-lib.scm:2931
 #, scheme-format
 msgid "Factor ~a needs to be an integer value."
 msgstr ""
 
-#: output-lib.scm:3452
+#: output-lib.scm:3453
 msgid ""
 "Not enough space to print a nice arrow.\n"
 "Please consider to increase 'minimum-length or decrease 'arrow-length."
 msgstr ""
 
-#: output-lib.scm:3468
+#: output-lib.scm:3469
 msgid "Please consider to increase 'minimum-length"
 msgstr ""
 
-#: output-lib.scm:3783
+#: output-lib.scm:3784
 #, scheme-format
 msgid "no entry in measure-division-lines-alist for measure division ~a"
 msgstr ""
 
-#: output-lib.scm:3807
+#: output-lib.scm:3808
 #, scheme-format
 msgid ""
 "no entry in measure-division-chord-placement-alist for measure division ~a"
 msgstr ""
 
-#: output-lib.scm:4335
+#: output-lib.scm:4422
 #, scheme-format
 msgid "custos `~a' not found"
 msgstr ""
@@ -5275,26 +5364,26 @@ msgid ""
 "supported in the PostScript backend.  Use the Cairo backend instead."
 msgstr ""
 
-#: output-ps.scm:349 output-svg.scm:570
+#: output-ps.scm:349 output-svg.scm:568
 #, scheme-format
 msgid "unknown line-cap-style: ~S"
 msgstr ""
 
-#: output-ps.scm:354 output-svg.scm:576
+#: output-ps.scm:354 output-svg.scm:574
 #, scheme-format
 msgid "unknown line-join-style: ~S"
 msgstr ""
 
-#: output-svg.scm:159
+#: output-svg.scm:156
 #, scheme-format
 msgid "cannot decypher Pango description: ~a"
 msgstr ""
 
-#: output-svg.scm:260
+#: output-svg.scm:257
 msgid "Glyph must have a unicode value"
 msgstr ""
 
-#: output-svg.scm:320 output-svg.scm:330
+#: output-svg.scm:317 output-svg.scm:327
 #, scheme-format
 msgid "cannot find SVG font ~S"
 msgstr ""
@@ -5419,56 +5508,8 @@ msgstr ""
 msgid "string ~s cannot be represented in a QR code due to special characters"
 msgstr ""
 
-#: scheme-engravers.scm:228
-msgid "count not ended before another begun"
-msgstr ""
-
-#: scheme-engravers.scm:263
-msgid "measure count left unfinished"
-msgstr ""
-
-#: scheme-engravers.scm:278
-msgid "cannot find start of measure spanner"
-msgstr ""
-
-#: scheme-engravers.scm:310
-msgid "unterminated measure spanner"
-msgstr ""
-
-#: scheme-engravers.scm:723
-msgid "unterminated DurationLine"
-msgstr ""
-
-#: scheme-engravers.scm:866
-msgid ""
-"No notes found to start from,\n"
-"ignoring. If you want to bend an open string, consider to override/tweak "
-"the\n"
-"'bend-me property."
-msgstr ""
-
-#: scheme-engravers.scm:900
-msgid "Unbound BendSpanner, ignoring"
-msgstr ""
-
-#: scheme-engravers.scm:1187
-msgid "unterminated finger glide spanner"
-msgstr ""
-
-#: scheme-engravers.scm:1780
-msgid "unterminated measure for chord square"
-msgstr ""
-
-#: scheme-engravers.scm:1913
+#: staff-highlight-engraver.scm:63
 msgid "no highlight to end"
-msgstr ""
-
-#: scheme-engravers.scm:2530
-msgid "overwriting glissando"
-msgstr ""
-
-#: scheme-engravers.scm:2589
-msgid "unterminated Glissando"
 msgstr ""
 
 #: stencil.scm:816
