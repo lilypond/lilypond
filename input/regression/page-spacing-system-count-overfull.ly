@@ -1,9 +1,7 @@
-\version "2.27.5"
+\version "2.25.35"
 
 #(ly:set-option 'warning-as-error #t)
-#(ly:expect-warning (ly:translate-cpp-warning-scheme
-                    "cannot fit the music into %d systems; using %d")
-  1 2)
+#(ly:expect-warning (G_ "cannot find line breaking that satisfies constraints"))
 
 #(set-default-paper-size "a5")
 
