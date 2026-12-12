@@ -267,7 +267,8 @@ Does nothing special in strings, comments and Scheme code, and never
 signals an error."
   (interactive)
   (self-insert-command 1)
-  (let ((state (syntax-ppss (1- (point)))))
+  ;; `syntax-ppss' moves point, hence the `save-excursion'.
+  (let ((state (save-excursion (syntax-ppss (1- (point))))))
     (unless (or (nth 8 state)
                 (let ((open (nth 1 state)))
                   (and open (eq (char-after open) ?\())))
