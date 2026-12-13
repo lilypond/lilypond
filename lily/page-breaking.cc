@@ -1566,8 +1566,8 @@ Page_breaking::finalize_spacing_result (vsize configuration,
 
   for (vsize i = 0; i < uncompressed_line_details_.size (); i++)
     {
-      line_force += uncompressed_line_details_[i].force_
-                    * uncompressed_line_details_[i].force_;
+      Real f = uncompressed_line_details_[i].force_;
+      line_force += std::min (f * f, BAD_SPACING_PENALTY);
       line_penalty += uncompressed_line_details_[i].break_penalty_;
     }
 
