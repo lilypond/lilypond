@@ -1178,11 +1178,19 @@ class Note(Measure_element):
             if v is not None:
                 event.add_associated_event(v)
 
-        event.visible = (getattr(self, 'print-object', 'yes') == 'yes')
-        event.spacing = (getattr(self, 'print-spacing', 'yes') == 'yes')
+        visible = getattr(self, 'print-object', 'yes')
+
+        event.visible = (visible == 'yes')
         if not is_rest:
-            event.ledger = (getattr(self, 'print-leger', 'yes') == 'yes')
-        event.dot = (getattr(self, 'print-dot', 'yes') == 'yes')
+            event.ledger = (getattr(self, 'print-leger', visible) == 'yes')
+        event.dot = (getattr(self, 'print-dot', visible) == 'yes')
+
+        # If any of the `print-xxx` attributes is set, `print-spacing` has
+        # no effect; see https://github.com/w3c-cg/musicxml/issues/739.
+        ledger = event.visible if is_rest else event.ledger
+        if (not (event.visible or event.dot or ledger
+                 or getattr(self, 'print-lyric', event.visible) == 'yes')):
+            event.spacing = (getattr(self, 'print-spacing', 'yes') == 'yes')
 
         return event
 
