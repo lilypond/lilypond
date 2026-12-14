@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN"
+                                "http://www.musicxml.org/dtds/partwise.dtd">
+<score-partwise version="4.0">
+  <identification>
+    <miscellaneous>
+      <miscellaneous-field name="description">The intended use for notes and
+          rests with the attribute “print-spacing="no"” is MIDI output; they
+          usually leave no trace in the printed output.  An example is a
+          mordent ornamentation with additional notes for a correct acoustic
+          representation.
+
+          If any of the other “print-XXX” attributes have the value “"yes"”,
+          however, this attribute gets ignored.
+
+          Beat 1 and 2 test the combination “print-spacing="no"” with
+          “print-object="no"” for a note and a rest; beat 3 and 4 test
+          “print-spacing="no"” with “print-object="yes"”, also for a note and a
+          rest.  Only the latter two should be visible and properly
+          spaced.</miscellaneous-field>
+    </miscellaneous>
+  </identification>
+  <part-list>
+    <score-part id="P1">
+      <part-name>
+      </part-name>
+    </score-part>
+  </part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes>
+        <divisions>2</divisions>
+        <time>
+          <beats>4</beats>
+          <beat-type>4</beat-type>
+        </time>
+        <clef>
+          <sign>G</sign>
+          <line>2</line>
+        </clef>
+      </attributes>
+      <note print-object="no" print-spacing="no">
+        <pitch>
+          <step>A</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>2</duration>
+        <type>quarter</type>
+      </note>
+      <note print-object="no" print-spacing="no">
+        <rest/>
+        <duration>2</duration>
+        <type>quarter</type>
+      </note>
+      <note print-object="yes" print-spacing="no">
+        <pitch>
+          <step>A</step>
+          <octave>5</octave>
+        </pitch>
+        <duration>2</duration>
+        <type>quarter</type>
+      </note>
+      <note print-object="yes" print-spacing="no">
+        <rest/>
+        <duration>2</duration>
+        <type>quarter</type>
+      </note>
+    </measure>
+  </part>
+</score-partwise>
