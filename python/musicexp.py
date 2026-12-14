@@ -3971,18 +3971,24 @@ class RestEvent(RhythmicEvent):
         if self.duration is None:
             return
 
-        printer(self.ly_expression_pre_chord())
-        printer(self.ly_expression_pre_note(True))
+        if self.spacing:
+            printer(self.ly_expression_pre_chord())
+            printer(self.ly_expression_pre_note(True))
 
-        if self.pitch:
-            self.pitch.print_ly(printer)
-            self.duration.print_ly(printer)
-            printer.print_verbatim(r'\rest')
-        else:
-            if self.full_measure_glyph:
-                printer('R')
+            if self.pitch:
+                self.pitch.print_ly(printer)
+                self.duration.print_ly(printer)
+                printer.print_verbatim(r'\rest')
             else:
-                printer('r')
+                if self.full_measure_glyph:
+                    printer('R')
+                else:
+                    printer('r')
+                self.duration.print_ly(printer)
+        else:
+            # We completely ignore objects without spacing; their purpose is
+            # not typesetting but providing better MIDI support.
+            printer('s')
             self.duration.print_ly(printer)
 
         printer(self.ly_expression_post_note(True))
