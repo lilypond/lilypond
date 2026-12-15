@@ -2675,10 +2675,10 @@ arpeggioMusic = {
 @end lilypond
 
 @funindex \once
-@funindex \temporary
+@funindex \extra
 
 En su uso como @q{override}, @code{\offset} se puede hacer
-preceder por @code{\once} o por @code{\temporary} y revertirse
+preceder por @code{\once} o por @code{\extra} y revertirse
 mediante @code{\revert} con la @var{propiedad}.  (véase
 @rextendnamed{Intermediate substitution functions, Funciones de
 sustitución intermedias}).  Esto se sigue a partir del hecho de
@@ -2701,7 +2701,7 @@ music = { c'8\< d' e' f'\! }
   \bar "||"
   \override Hairpin.height = 0.2
   \music
-  \temporary \offset height 2 Hairpin
+  \extra \offset height 2 Hairpin
   \music
   \music
   \revert Hairpin.height
@@ -3347,10 +3347,10 @@ Se debe usar el guion inicial con la forma @code{\tweak}.  No lo
 escriba cuando use @code{\alterBroken} como un @code{\override}.
 
 @funindex \once
-@funindex \temporary
+@funindex \extra
 
 En su uso como @code{\override}, @code{\alterBroken} may be
-prefaced by @code{\once} or @code{\temporary} and reverted by
+prefaced by @code{\once} or @code{\extra} and reverted by
 using @code{\revert} with @var{property} (see
 @rextend{Intermediate substitution functions}).
 

@@ -427,7 +427,7 @@ manualBeam =
 }
 @end lilypond
 
-@funindex \temporary
+@funindex \extra
 @cindex sobreescriptures temporals
 @cindex temporals, sobreeescriptures
 @cindex propietats, recuperar valors anteriors
@@ -442,30 +442,30 @@ de la pila de propietats actual abans d'introduir un valor a
 ella, de manera que el valor anterior de la propietat es perd quan
 se sobreescriu.  Si es vol preservar el valor anterior, s'ha de
 precedir l'ordre @code{\override} amb la paraula clau
-@code{\temporary}, així:
+@code{\extra}, així:
 
 @example
-\temporary \override @dots{}
+\extra \override @dots{}
 @end example
 
-L'ús de @code{\temporary} fa que s'esborri la propietat
+L'ús de @code{\extra} fa que s'esborri la propietat
 (normalment establerta a un cert valor) @code{pop-first} de la
 sobreescriptura, de forma que el valor anterior no s'extrau de la
 pila de propietats abans de posar en ella el valor nou.  Quan una
 ordre @code{\revert} posterior extrau el valor sobreescrit
 temporalment, tornarà a emergir el valor anterior.
 
-En altres paraules, una crida a @code{\temporary \override} i a
+En altres paraules, una crida a @code{\extra \override} i a
 continuació una altra a @code{\revert} sobre la mateixa propietat,
 té un valor net que és nul.  De forma semblant, la combinació en
-seqüència de @code{\temporary} i @code{\undo} sobre la mateixa
+seqüència de @code{\extra} i @code{\undo} sobre la mateixa
 música que conté les sobreescriptures, té un efecte net nul.
 
 Heus aquí un exemple d'una funció musical que utilitza l'exposat
-anteriorment.  L'ús de @code{\temporary} assegura que els
+anteriorment.  L'ús de @code{\extra} assegura que els
 valors de les propietats @code{cross-staff} i @code{style} es
 restauren a la sortida als valors que tenien quan es va cridar a
-la funció @code{crossStaff}.  Sense @code{\temporary}, a la
+la funció @code{crossStaff}.  Sense @code{\extra}, a la
 sortida s'haurien fixat els valors predeterminats.
 
 
@@ -474,8 +474,8 @@ crossStaff =
 #(define-music-function (notes) (ly:music?)
   (_i "Create cross-staff stems")
   #@{
-  \temporary \override Stem.cross-staff = #cross-staff-connect
-  \temporary \override Flag.style = #'no-flag
+  \extra \override Stem.cross-staff = #cross-staff-connect
+  \extra \override Flag.style = #'no-flag
   #notes
   \revert Stem.cross-staff
   \revert Flag.style
@@ -1219,7 +1219,7 @@ recuperar el valor d'una propietat d'un grob
 
 @item ly:context-pushpop-property
 fer una sobreescriptura temporal
-(@code{\temporary@tie{}\override}) o una reversió
+(@code{\extra@tie{}\override}) o una reversió
 (@code{\revert}) sobre una propietat d'un grob
 @end table
 
@@ -1271,7 +1271,7 @@ Això pot implementar-se també com una funció musical, amb
 l'objecte de restringir les modificacions a un únic bloc de
 música.  Observeu com s'usa @code{ly:context-pushpop-property}
 tant com una sobreescriptura temporal
-(@code{\temporary@tie{}\override}) com una reversió
+(@code{\extra@tie{}\override}) com una reversió
 (@code{\revert}):
 
 @lilypond[quote,verbatim]

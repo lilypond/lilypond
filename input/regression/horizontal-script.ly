@@ -1,4 +1,4 @@
-\version "2.25.23"
+\version "2.27.7"
 
 \header {
   texidoc = "Horizontal @code{Script} grobs are triggered by setting
@@ -16,13 +16,13 @@ Collisions with dots and accidentals are avoided.
 }
 
 {
-  \temporary \override Script.side-axis = #X
+  \extra \override Script.side-axis = #X
   b4.\prall <bes>4.\prall r4
   <b\prall>2. r4
 
   \bar "||"
 
-  \temporary\override Script.direction = #LEFT
+  \extra\override Script.direction = #LEFT
   b2\prall <bes>2\prall
   <b\prall>2 r2
 

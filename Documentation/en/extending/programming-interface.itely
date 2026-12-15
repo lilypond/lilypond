@@ -400,7 +400,7 @@ manualBeam =
 }
 @end lilypond
 
-@funindex \temporary
+@funindex \extra
 @cindex temporary overrides
 @cindex overrides, temporary
 @cindex properties, popping previous value
@@ -412,28 +412,28 @@ to their previous value before exiting.  However, normal overrides
 pop and discard the top of the current property stack before
 pushing to it, so the previous value of the property is lost when it
 is overridden.  When the previous value must be preserved, prefix the
-@code{\override} command with @code{\temporary}, like this:
+@code{\override} command with @code{\extra}, like this:
 
 @example
-\temporary \override @dots{}
+\extra \override @dots{}
 @end example
 
-The use of @code{\temporary} causes the (usually set) @code{pop-first}
+The use of @code{\extra} causes the (usually set) @code{pop-first}
 property in the override to be cleared, so the previous value is not
 popped off the property stack before pushing the new value onto it.
 When a subsequent @code{\revert} pops off the temporarily overriden
 value, the previous value will re-emerge.
 
-In other words, calling @code{\temporary \override} and @code{\revert}
+In other words, calling @code{\extra \override} and @code{\revert}
 in succession on the same property will have a net effect of zero.
-Similarly, pairing @code{\temporary} and @code{\undo} on the same
+Similarly, pairing @code{\extra} and @code{\undo} on the same
 music containing overrides will have a net effect of zero.
 
 Here is an example of a music function which makes use of this.
-The use of @code{\temporary} ensures the values of the
+The use of @code{\extra} ensures the values of the
 @code{cross-staff} and @code{style} properties are restored on exit
 to whatever values they had when the @code{crossStaff} function was
-called.  Without @code{\temporary} the default values would have been
+called.  Without @code{\extra} the default values would have been
 set on exit.
 
 @example
@@ -441,8 +441,8 @@ crossStaff =
 #(define-music-function (notes) (ly:music?)
   (_i "Create cross-staff stems")
   #@{
-  \temporary \override Stem.cross-staff = #cross-staff-connect
-  \temporary \override Flag.style = #'no-flag
+  \extra \override Stem.cross-staff = #cross-staff-connect
+  \extra \override Flag.style = #'no-flag
   #notes
   \revert Stem.cross-staff
   \revert Flag.style
@@ -1271,7 +1271,7 @@ set a context property
 look up a grob property value
 
 @item ly:context-pushpop-property
-do a @code{\temporary@tie{}\override}
+do a @code{\extra@tie{}\override}
 or a @code{\revert} on a grob property
 @end table
 
@@ -1327,7 +1327,7 @@ desaturate =
 This also could be implemented as a music function, in order to
 restrict the modifications to a single music block.  Notice how
 @code{ly:context-pushpop-property} is used both as a
-@code{\temporary@tie{}\override} and as a @code{\revert}:
+@code{\extra@tie{}\override} and as a @code{\revert}:
 
 @lilypond[quote,verbatim]
 desaturate =

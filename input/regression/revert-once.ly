@@ -1,4 +1,4 @@
-\version "2.19.28"
+\version "2.27.7"
 
 \header {
   texidoc = "@code{\\once \\revert} can be used for reverting a property
@@ -17,7 +17,7 @@ once rather than permanently."
   g4-"g" a-"r"
   \once \revert NoteHead.color
   b-"b" c-"r" |
-  \temporary \override NoteHead.color = #yellow
+  \extra \override NoteHead.color = #yellow
   g-"y" e-"y"
   \once \revert NoteHead.color
   d-"r" c-"y" |

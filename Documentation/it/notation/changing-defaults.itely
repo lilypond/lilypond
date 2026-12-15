@@ -2332,10 +2332,10 @@ arpeggioMusic = {
 @end lilypond
 
 @funindex \once
-@funindex \temporary
+@funindex \extra
 
 Nel suo uso come @q{override}, @code{\offset} può essere preceduto da
-@code{\once} o @code{\temporary} e annullato con @code{\revert} e la
+@code{\once} o @code{\extra} e annullato con @code{\revert} e la
 @var{proprietà} (vedi @rextend{Intermediate substitution functions}).
 Ciò deriva dal fatto che @code{\offset} in realtà crea un
 @code{\override} della @var{proprietà}.
@@ -2356,7 +2356,7 @@ music = { c'8\< d' e' f'\! }
   \bar "||"
   \override Hairpin.height = 0.2
   \music
-  \temporary \offset height 2 Hairpin
+  \extra \offset height 2 Hairpin
   \music
   \music
   \revert Hairpin.height
@@ -4568,10 +4568,10 @@ Il trattino iniziale è richiesto nella forma @code{\tweak}.  Non aggiungerlo
 se @code{\alterBroken} viene usato come un @code{\override}.
 
 @funindex \once
-@funindex \temporary
+@funindex \extra
 
 Nel suo uso come @code{\override}, @code{\alterBroken} può essere
-preceduto da @code{\once} o @code{\temporary} e ripristinato con
+preceduto da @code{\once} o @code{\extra} e ripristinato con
 @code{\revert} seguito da @var{proprietà}
 (vedi @rextend{Intermediate substitution functions}).
 

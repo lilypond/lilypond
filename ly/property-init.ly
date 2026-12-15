@@ -18,7 +18,7 @@
 %%%% You should have received a copy of the GNU General Public License
 %%%% along with LilyPond.  If not, see <http://www.gnu.org/licenses/>.
 
-\version "2.23.4"
+\version "2.27.7"
 
 #(use-modules (ice-9 and-let-star))
 
@@ -59,7 +59,7 @@ context name, the settings are applied to that context (example:
 ambitusAfter =
 #(define-music-function (target) (symbol?)
   (_i "Move the ambitus after the break-align symbol @var{target}.")
-  (temporary (breakAlignInsert 'ambitus 'after target)))
+  (extra (breakAlignInsert 'ambitus 'after target)))
 
 
 %% arpeggios
@@ -249,11 +249,11 @@ Possible values are: @code{#all-visible} (default),
 @code{#all-invisible}.
 
 This is implemented as an @code{\\override} at @code{Score} level, so prefixes
-@code{\\once}, @code{\\temporary}, or @code{\\undo} may be applied, and
+@code{\\once}, @code{\\extra}, or @code{\\undo} may be applied, and
 @code{\\breakAlignInsert} can be used in a context definition or context
 modification at @code{Score} level.  To make a call of
 @code{\\breakAlignInsert} accumulative instead of overwriting the previous
-incantation, use @code{\\temporary \\breakAlignInsert}.
+incantation, use @code{\\extra \\breakAlignInsert}.
 
 A different manner of combining the effects of several
 @code{\\breakAlignInsert} calls is by forming comma-separated lists for each of
@@ -261,7 +261,7 @@ its arguments.  For example,
 
 @example
 \\breakAlignInsert key-cancellation before staff-bar
-\\temporary \\breakAlignInsert clef before key-cancellation
+\\extra \\breakAlignInsert clef before key-cancellation
 @end example
 
 can be replaced with
@@ -1112,8 +1112,8 @@ vowelTransition = #(make-music 'VowelTransitionEvent)
 
 %% Set the default note head style to a cross-shaped style.
 xNotesOn = {
-  \temporary \override NoteHead.style = #cross-style
-  \temporary \override TabNoteHead.style = #cross-style
+  \extra \override NoteHead.style = #cross-style
+  \extra \override TabNoteHead.style = #cross-style
 }
 
 xNotesOff = \defaultNoteHeads

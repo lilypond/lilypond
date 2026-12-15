@@ -2235,18 +2235,18 @@ Internals Reference:
 
 
 @node temporary and undo
-@section @code{\temporary} and @code{\undo}
+@section @code{\extra} and @code{\undo}
 
-@funindex \temporary
+@funindex \extra
 @funindex \undo
 
-@code{\temporary} modifies an override, like @code{\once} does.
+@code{\extra} modifies an override, like @code{\once} does.
 If you apply an @code{\override}, the old value is usually lost
 and can no longer be restored.  @code{\once} works differently in
 that it reestablishes the previous value.  If the effect of an
 override should last for more than a single timestep but the
 previous behavior should be restored afterwards, you can pair
-@code{\temporary \override} with @code{\revert} on the same
+@code{\extra \override} with @code{\revert} on the same
 property, with music requiring the override to be in effect in the
 middle.
 
@@ -2258,7 +2258,7 @@ for example, bracket a passage without visible @code{Stem} grobs
 as
 
 @example
-\temporary \omit Stem
+\extra \omit Stem
 @dots{}
 \undo \omit Stem
 @end example
@@ -2616,10 +2616,10 @@ arpeggioMusic = {
 @end lilypond
 
 @funindex \once
-@funindex \temporary
+@funindex \extra
 
 In its @q{override} usage, @code{\offset} may be prefaced with
-@code{\once} or @code{\temporary} and reverted using @code{\revert}
+@code{\once} or @code{\extra} and reverted using @code{\revert}
 with @var{property} (see @rextend{Intermediate substitution
 functions}).  This follows from the fact that @code{\offset}
 actually creates an @code{\override} of @var{property}.
@@ -2640,7 +2640,7 @@ music = { c'8\< d' e' f'\! }
   \bar "||"
   \override Hairpin.height = 0.2
   \music
-  \temporary \offset height 2 Hairpin
+  \extra \offset height 2 Hairpin
   \music
   \music
   \revert Hairpin.height
@@ -3243,10 +3243,10 @@ not add it when @code{\alterBroken} is used as an
 @code{\override}.
 
 @funindex \once
-@funindex \temporary
+@funindex \extra
 
 In its @code{\override} usage, @code{\alterBroken} may be prefaced
-by @code{\once} or @code{\temporary} and reverted by using
+by @code{\once} or @code{\extra} and reverted by using
 @code{\revert} with @var{property} (see @rextend{Intermediate
 substitution functions}).
 

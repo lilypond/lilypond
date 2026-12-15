@@ -16,7 +16,7 @@
 %%%% You should have received a copy of the GNU General Public License
 %%%% along with LilyPond.  If not, see <http://www.gnu.org/licenses/>.
 
-\version "2.17.6"
+\version "2.27.7"
 
 startGraceSlur = #(make-music 'SlurEvent 'span-direction START 'spanner-id 'grace)
 stopGraceSlur = #(make-music 'SlurEvent 'span-direction STOP 'spanner-id 'grace)
@@ -39,7 +39,7 @@ stopAppoggiaturaMusic =  {
 
 startAcciaccaturaMusic =  {
     <>\startGraceSlur
-    \temporary \override Flag.stroke-style = "grace"
+    \extra \override Flag.stroke-style = "grace"
 }
 
 stopAcciaccaturaMusic =  {
@@ -48,8 +48,8 @@ stopAcciaccaturaMusic =  {
 }
 
 startSlashedGraceMusic =  {
-  \temporary \override Beam.stencil = #beam::slashed-stencil
-  \temporary \override Flag.stroke-style = "grace"
+  \extra \override Beam.stencil = #beam::slashed-stencil
+  \extra \override Flag.stroke-style = "grace"
 }
 
 stopSlashedGraceMusic =  {

@@ -920,14 +920,14 @@ Otherwise, return #f."
                                           (list (ly:music-property expr 'grob-property))))
          (value   (ly:music-property expr 'grob-value))
          (once    (ly:music-property expr 'once #f))
-         (temporary (not (ly:music-property expr 'pop-first #f))))
+         (extra (not (ly:music-property expr 'pop-first #f))))
 
     (format #f "~a~a\\override ~{~a~^.~} = ~a~a"
-            ;; application of \temporary clears the 'once flag, but application
+            ;; application of \extra clears the 'once flag, but application
             ;; of \once does not set 'pop-first.  So we reflect this in the
             ;; order of print.
             (if once "\\once " "")
-            (if temporary "\\temporary " "")
+            (if extra "\\extra " "")
             (if (eqv? (*current-context*) 'Bottom)
                 (cons symbol properties)
                 (cons* (*current-context*) symbol properties))

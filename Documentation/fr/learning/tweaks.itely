@@ -281,7 +281,7 @@ syntaxe ci-dessous et ramène la valeur de la propriété à sa valeur
 d'origine. Attention : dans le cas où plusieurs @code{\override} ont été
 employés, il ne s'agit pas de la valeur précédente mais bien de la
 valeur par défaut.@footnote{Le comportement de @code{\revert} peut être
-modifié à l'aide d'un @code{\temporary \override} -- voir
+modifié à l'aide d'un @code{\extra \override} -- voir
 @rextendnamed{Intermediate substitution functions, Fonctions de
 substitution intermédiaires}.}
 

@@ -8,7 +8,7 @@
 %%
 %% This file is in the public domain.
 
-\version "2.24.0"
+\version "2.27.7"
 
 \header {
   categories = "Contemporary notation, Scheme, Winds"
@@ -27,15 +27,15 @@ glyph. For that we can draw the accent-like note head with
 slap =
 #(define-music-function (music) (ly:music?)
   #{
-    \temporary \override NoteHead.stencil =
+    \extra \override NoteHead.stencil =
       #ly:text-interface::print
-    \temporary \override NoteHead.text =
+    \extra \override NoteHead.text =
       \markup
         \translate #'(1 . 0)
           \override #'(thickness . 1.4)
             \overlay { \draw-line #'(-1.2 . 0.4)
                        \draw-line #'(-1.2 . -0.4) }
-    \temporary \override NoteHead.stem-attachment =
+    \extra \override NoteHead.stem-attachment =
       #(lambda (grob)
         (let* ((stem (ly:grob-object grob 'stem))
                (dir (ly:grob-property stem 'direction UP))

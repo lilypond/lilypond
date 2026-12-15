@@ -446,7 +446,7 @@ manualBeam =
 }
 @end lilypond
 
-@funindex \temporary
+@funindex \extra
 @cindex temporaire, dérogation @emph{(override)}
 @cindex dérogation temporaire @emph{(override)}
 @cindex propriétés, retour à la valeur précédente
@@ -460,29 +460,29 @@ dépiler -- et supprimer le sommet de la pile de la propriété avant d'y
 ajouter quoi que ce soit -- ou empiler -- ; la valeur précédente de la
 propriété est de fait perdue. Lorsque la valeur antérieure doit être
 préservée, l'instruction @code{\override} devra être préfixée d'un
-@code{\temporary}, comme ceci :
+@code{\extra}, comme ceci :
 
 @example
-\temporary \override @dots{}
+\extra \override @dots{}
 @end example
 
-L'utilisation d'un @code{\temporary} a pour effet d'effacer la propriété
+L'utilisation d'un @code{\extra} a pour effet d'effacer la propriété
 @code{pop-first} (@emph{commence par dépiler} normalement activée) de la
 dérogation ; la valeur antérieure ne sera alors pas supprimée de la pile
 de la propriété avant d'y empiler la nouvelle valeur. Lorsqu'un
 @code{\revert} viendra par la suite supprimer la valeur dérogatoire
 temporaire, réapparaîtra la valeur antérieure.
 
-En d'autres termes, un @code{\revert} qui suit un @code{\temporary
+En d'autres termes, un @code{\revert} qui suit un @code{\extra
 \override} pour la même propriété n'apporte rien. Ce principe est aussi
-valable pour un couple @code{\temporary} et @code{\undo} sur la même
+valable pour un couple @code{\extra} et @code{\undo} sur la même
 musique contenant des dérogations.
 
 Voici un exemple de fonction musicale utilisant cette fonctionnalité. La
-présence du @code{\temporary} permet de s'assurer qu'en sortant de la
+présence du @code{\extra} permet de s'assurer qu'en sortant de la
 fonction, les propriétés @code{cross-staff} et @code{style} retrouveront
 les valeurs qu'elles avaient avant que ne soit appelée la fonction
-@code{crossStaff}. En l'absence de @code{\temporary}, ces propriétés
+@code{crossStaff}. En l'absence de @code{\extra}, ces propriétés
 auraient retrouvé leurs valeurs par défaut à la sortie de la fonction.
 
 @example
@@ -490,8 +490,8 @@ crossStaff =
 #(define-music-function (notes) (ly:music?)
   (_i "Create cross-staff stems")
   #@{
-  \temporary \override Stem.cross-staff = #cross-staff-connect
-  \temporary \override Flag.style = #'no-flag
+  \extra \override Stem.cross-staff = #cross-staff-connect
+  \extra \override Flag.style = #'no-flag
   #notes
   \revert Stem.cross-staff
   \revert Flag.style
@@ -1365,7 +1365,7 @@ détermine une propriété de contexte,
 recherche la valeur d'une propriété de @emph{grob},
 
 @item ly:context-pushpop-property
-réalise un @code{\temporary \override} ou un @code{\revert} sur une
+réalise un @code{\extra \override} ou un @code{\revert} sur une
 propriété de @emph{grob}.
 @end table
 
@@ -1418,7 +1418,7 @@ desaturate =
 Ceci pourrait tout à fait s'implémenter sous la forme d'une fonction
 musicale, afin d'en réduire les effets à un seul bloc de musique. Notez
 comment @code{ly:context-pushpop-property} est utilisé à la fois pour un
-@code{\temporary \override} et pour un @code{\revert} :
+@code{\extra \override} et pour un @code{\revert} :
 
 @lilypond[quote,verbatim]
 desaturate =

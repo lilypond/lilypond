@@ -1,4 +1,4 @@
-\version "2.27.6"
+\version "2.27.7"
 
 \header {
   texidoc = "The order of break-align symbols may be changed
@@ -27,7 +27,7 @@ mus = {
   <>^"first: time-signature before clef"
   <>_"then: clef after key-signature"
   \breakAlignInsert time-signature before clef
-  \temporary \breakAlignInsert clef after key-signature
+  \extra \breakAlignInsert clef after key-signature
   \override Score.TimeSignature.space-alist.key-signature = #'(minimum-space . 3)
   \override Score.KeySignature.space-alist.clef = #'(minimum-space . 6)
   \mus

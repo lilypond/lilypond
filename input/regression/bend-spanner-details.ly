@@ -1,4 +1,4 @@
-\version "2.23.0"
+\version "2.27.7"
 
 \header {
   texidoc = "A @code{BendSpanner} may be customized by tweaking the
@@ -92,55 +92,55 @@ music = {
   \mus
 
   %% arrow heads
-  \temporary \override BendSpanner.details.bend-arrowhead-height = 1.8
-  \temporary \override BendSpanner.details.bend-arrowhead-width = 0.6
+  \extra \override BendSpanner.details.bend-arrowhead-height = 1.8
+  \extra \override BendSpanner.details.bend-arrowhead-width = 0.6
   \mus
   \revert BendSpanner.details.bend-arrowhead-height
   \revert BendSpanner.details.bend-arrowhead-width
 
-  \temporary
+  \extra
     \override BendSpanner.after-line-breaking = #set-feta-arrow-stencil!
   \mus
   \revert BendSpanner.after-line-breaking
 
   %% curvature-factor
-  \temporary \override BendSpanner.details.curvature-factor = 0.7
+  \extra \override BendSpanner.details.curvature-factor = 0.7
   \mus
   \revert BendSpanner.details.curvature-factor
 
 
   %% bend-amount-strings
-  \temporary \override BendSpanner.details.bend-amount-strings.full = "full"
+  \extra \override BendSpanner.details.bend-amount-strings.full = "full"
   \mus
   \revert BendSpanner.details.bend-amount-strings.full
 
   %% dashed-line-settings
-  \temporary \override BendSpanner.thickness = 2
-  \temporary \override BendSpanner.details.dashed-line-settings = #'(0 0.4 0)
+  \extra \override BendSpanner.thickness = 2
+  \extra \override BendSpanner.details.dashed-line-settings = #'(0 0.4 0)
   c'2\3\preBendHold \^ \once \override NoteColumn.bend-me = ##f d' d'1
   \revert BendSpanner.details.dashed-line-settings
   \revert BendSpanner.thickness
 
   %% horizontal-left-padding and vertical-padding
-  \temporary \override BendSpanner.details.horizontal-left-padding = 1
-  \temporary \override BendSpanner.details.vertical-padding = 0.4
+  \extra \override BendSpanner.details.horizontal-left-padding = 1
+  \extra \override BendSpanner.details.vertical-padding = 0.4
   \mus
   \revert BendSpanner.details.horizontal-left-padding
   \revert BendSpanner.details.vertical-padding
 
   %% y-distance-from-tabstaff-to-arrow-tip
-  \temporary
+  \extra
     \override BendSpanner.details.y-distance-from-tabstaff-to-arrow-tip = 5
   \mus
   \revert BendSpanner.details.y-distance-from-tabstaff-to-arrow-tip
 
   %% target-visibility
-  \temporary \override BendSpanner.details.target-visibility = ##t
+  \extra \override BendSpanner.details.target-visibility = ##t
   \mus
   \revert BendSpanner.details.target-visibility
 
   %% successive-level
-  \temporary \override BendSpanner.details.successive-level = 2
+  \extra \override BendSpanner.details.successive-level = 2
   \mus
   \revert BendSpanner.details.successive-level
 }
@@ -174,8 +174,8 @@ mus-line-breaks = {
   \mlb
 
   %% curve-x-padding-line-end and curve-y-padding-line-end
-  \temporary \override BendSpanner.details.curve-x-padding-line-end = 3
-  \temporary \override BendSpanner.details.curve-y-padding-line-end = 3
+  \extra \override BendSpanner.details.curve-x-padding-line-end = 3
+  \extra \override BendSpanner.details.curve-y-padding-line-end = 3
   \mlb
   \revert BendSpanner.details.curve-x-padding-line-end
   \revert BendSpanner.details.curve-y-padding-line-end
@@ -185,8 +185,8 @@ mus-line-breaks = {
   %% 'hold
   %% Otherwise the text and the arrow head would be printed at next line
   %% Thus it's part of bendHold, preBendHold and preBend
-  \temporary \override BendSpanner.style = #'pre-bend-hold
-  \temporary
+  \extra \override BendSpanner.style = #'pre-bend-hold
+  \extra
     \override BendSpanner.details.head-text-break-visibility = ##(#t #t #f)
   \mlb
   \revert BendSpanner.style

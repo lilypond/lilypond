@@ -2728,10 +2728,10 @@ arpeggioMusic = {
 @end lilypond
 
 @funindex \once
-@funindex \temporary
+@funindex \extra
 
 Dans cette utilisation d'@emph{override}, @code{\offset} peut se
-préfixer de @code{\once} ou @code{\temporary} et être annulé à l'aide
+préfixer de @code{\once} ou @code{\extra} et être annulé à l'aide
 d'un @code{\revert} suivi de @var{propriété} -- voir
 @rextendnamed{Intermediate substitution functions, Fonctions de
 substitution intermédiaires}. Ceci tient au fait que @code{\offset} crée
@@ -2753,7 +2753,7 @@ music = { c'8\< d' e' f'\! }
   \bar "||"
   \override Hairpin.height = 0.2
   \music
-  \temporary \offset height 2 Hairpin
+  \extra \offset height 2 Hairpin
   \music
   \music
   \revert Hairpin.height
@@ -3388,10 +3388,10 @@ Le tiret introduisant la commande @code{\alterBroken} est impératif dans
 le cadre d'un @code{\tweak} ; il est superflu pour un @code{\override}.
 
 @funindex \once
-@funindex \temporary
+@funindex \extra
 
 Dans sa variante @code{\override}, la commande @code{\alterBroken} peut
-se préfixer d'un @code{\once} ou d'un @code{\temporary} qui seront
+se préfixer d'un @code{\once} ou d'un @code{\extra} qui seront
 annulés par un @code{\revert} suivi de la @var{propriété} -- voir
 @rextendnamed{Intermediate substitution functions, Fonctions de
 substitution intermédiaires}.

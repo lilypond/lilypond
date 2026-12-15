@@ -16,7 +16,7 @@
 %%%% You should have received a copy of the GNU General Public License
 %%%% along with LilyPond.  If not, see <http://www.gnu.org/licenses/>.
 
-\version "2.25.80"
+\version "2.27.7"
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -561,10 +561,10 @@ crossStaff =
 #(define-music-function (notes) (ly:music?)
    (_i "Create cross-staff stems for @var{notes}.")
    #{
-     \temporary \override Stem.cross-staff = #cross-staff-connect
-     \temporary \override Flag.style = #'no-flag
-     \temporary \override TupletBracket.stencil = ##f
-     \temporary \override TupletNumber.stencil = ##f
+     \extra \override Stem.cross-staff = #cross-staff-connect
+     \extra \override Flag.style = #'no-flag
+     \extra \override TupletBracket.stencil = ##f
+     \extra \override TupletNumber.stencil = ##f
      \pushContextProperty autoBeaming
      \set autoBeaming = ##f
 
@@ -696,6 +696,44 @@ since version 2.15.28, after expanding repeat chords @samp{q}.
 Not needed for new code.")
    (event-chord-wrap! music))
 
+extra =
+#(define-music-function (music) (ly:music?)
+   (_i "Retain previous @code{\\override} when making a new one.
+
+This makes an override fully reversible when paired with a corresponding
+@code{\\revert} (such as one created using @code{\\undo}), making the effects
+of any previous override resurface after revert.
+
+Retaining the previous override makes an additional difference for special
+property-setting commands like @code{\\offset} or @code{\\breakAlignInsert}
+that refer to a @q{default} state of a property.  With @code{\\extra}, previous
+changes in the same context are factored into this default, otherwise they are
+superseded.")
+   (define warned #f)
+   (for-some-music
+    (lambda (m)
+      (and (or (music-is-of-type? m 'layout-instruction-event)
+               (music-is-of-type? m 'context-specification)
+               (music-is-of-type? m 'apply-context)
+               (music-is-of-type? m 'time-signature-music))
+           (case (ly:music-property m 'name)
+             ((OverrideProperty)
+              (if (ly:music-property m 'pop-first #f)
+                  (set! (ly:music-property m 'pop-first) '()))
+              (if (ly:music-property m 'once #f)
+                  (set! (ly:music-property m 'once) '()))
+              #t)
+             ((ContextSpeccedMusic)
+              #f)
+             (else
+              (if (not warned)
+                  (begin
+                    (ly:input-warning (*location*) (G_ "Cannot make ~a revertible")
+                                      (ly:music-property m 'name))
+                    (set! warned #t)))
+              #t))))
+    music)
+   music)
 
 
 featherDurations=
@@ -834,9 +872,9 @@ The resulting notes resemble harmonics played on a fretted instrument by
 touching the strings at @var{fret}.")
   #{
     \set harmonicDots = ##t
-    \temporary \override TabNoteHead.stencil = #(tab-note-head::print-custom-fret-label (number->string fret))
-    \temporary \override NoteHead.Y-extent = #grob::always-Y-extent-from-stencil
-    \temporary \override NoteHead.stencil = #(lambda (grob) (ly:grob-set-property! grob 'style 'harmonic-mixed)
+    \extra \override TabNoteHead.stencil = #(tab-note-head::print-custom-fret-label (number->string fret))
+    \extra \override NoteHead.Y-extent = #grob::always-Y-extent-from-stencil
+    \extra \override NoteHead.stencil = #(lambda (grob) (ly:grob-set-property! grob 'style 'harmonic-mixed)
                                             (ly:note-head::print grob))
     #(make-harmonic
        (calc-harmonic-pitch (fret->pitch (number->string fret)) music))
@@ -854,11 +892,11 @@ The resulting notes resemble harmonics played on a fretted instrument by
 touching the strings at the point given through @var{ratio}.")
   #{
     \set harmonicDots = ##t
-    \temporary \override TabNoteHead.stencil =
+    \extra \override TabNoteHead.stencil =
       #(tab-note-head::print-custom-fret-label (ratio->fret ratio))
-    \temporary \override NoteHead.Y-extent =
+    \extra \override NoteHead.Y-extent =
       #(ly:make-unpure-pure-container ly:grob::stencil-height)
-    \temporary \override NoteHead.stencil =
+    \extra \override NoteHead.stencil =
       #(lambda (grob) (ly:grob-set-property! grob 'style 'harmonic-mixed)
                (ly:note-head::print grob))
     #(make-harmonic
@@ -2504,45 +2542,14 @@ tempoMark =
   (make-music 'TempoMarkEvent 'text text))
 
 temporary =
-#(define-music-function (music) (ly:music?)
-   (_i "Make @code{\\override} reversible with @code{\\revert}.
-
-This function makes any @code{\\override} in @var{music} replace an existing
-grob property value only temporarily, restoring the old value when a
-corresponding @code{\\revert} is executed.  This is achieved by clearing the
-@code{pop-first} property normally set on @code{\\override}s.
-
-An @code{\\override}/@/@code{\\revert} sequence created by using
-@code{\\temporary} and @code{\\undo} on the same music containing overrides will
-cancel out perfectly or cause a warning.
-
-Non-property-related music is ignored, warnings are generated for any
-property-changing music that isn't an @code{\\override}.")
-   (define warned #f)
-   (for-some-music
-    (lambda (m)
-      (and (or (music-is-of-type? m 'layout-instruction-event)
-               (music-is-of-type? m 'context-specification)
-               (music-is-of-type? m 'apply-context)
-               (music-is-of-type? m 'time-signature-music))
-           (case (ly:music-property m 'name)
-             ((OverrideProperty)
-              (if (ly:music-property m 'pop-first #f)
-                  (set! (ly:music-property m 'pop-first) '()))
-              (if (ly:music-property m 'once #f)
-                  (set! (ly:music-property m 'once) '()))
-              #t)
-             ((ContextSpeccedMusic)
-              #f)
-             (else
-              (if (not warned)
-                  (begin
-                    (ly:input-warning (*location*) (G_ "Cannot make ~a revertible")
-                                      (ly:music-property m 'name))
-                    (set! warned #t)))
-              #t))))
-    music)
-   music)
+#(let ((warned? #f))
+   (define-music-function (music) (ly:music?)
+     (_i "Compatibility wrapper equivalent to @code{\\extra}.")
+     (let ((res (extra music)))
+       (when (not warned?)
+         (ly:music-message res (G_"`\\temporary` has been replaced with `\\extra`"))
+         (set! warned? #t))
+       res)))
 
 %% The reasoning behind using RIGHT for \textMark and LEFT for \textEndMark
 %% is that we may want to generalize horizontal-direction to be also a grob

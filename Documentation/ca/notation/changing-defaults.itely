@@ -2433,7 +2433,7 @@ arpeggioMusic = {
 @end lilypond
 
 En el seu ús com @q{override}, @code{\offset} es pot fer precedir
-per @code{\once} o per @code{\temporary} i revertir-se mitjançant
+per @code{\once} o per @code{\extra} i revertir-se mitjançant
 @code{\revert} amb la @var{propietat}.  Això és perquè
 @code{\offset} en realitat crea un @code{\override} per la @var{propietat}.
 
@@ -2453,7 +2453,7 @@ music = { c'8\< d' e' f'\! }
   \bar "||"
   \override Hairpin.height = 0.2
   \music
-  \temporary \offset height 2 Hairpin
+  \extra \offset height 2 Hairpin
   \music
   \music
   \revert Hairpin.height
@@ -4682,7 +4682,7 @@ El guió inicial s'ha d'utilitzar amb la forma d'ajustament,
 com una operació de sobreescriptura, @code{\override}.
 
 En el seu ús com @code{\override}, @code{\alterBroken} pot anar
-precedit de @code{\once} o @code{\temporary} i ser revertit amb
+precedit de @code{\once} o @code{\extra} i ser revertit amb
 @code{\revert} amb l'argument @var{propietat}.
 
 El codi següent aplica un @code{\override} independent a cada un

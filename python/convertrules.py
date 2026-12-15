@@ -5815,6 +5815,11 @@ def conv(s):
 
     return s
 
+@rule((2, 27, 7), r"\temporary -> \extra")
+def conv(s):
+    s = re.sub (r'([(\\])temporary(\s|[@}\\])', r'\1extra\2', s)
+    return s
+
 # Guidelines to write rules (please keep this at the end of this file)
 #
 # - keep at most one rule per version; if several conversions should be done,

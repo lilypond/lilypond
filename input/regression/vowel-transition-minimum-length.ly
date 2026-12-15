@@ -1,4 +1,4 @@
-\version "2.21.0"
+\version "2.27.7"
 
 \header {
 
@@ -51,7 +51,7 @@ the minimum length of the segment following a system break."
       \override VowelTransition.bound-details.left.padding = #4
       \override VowelTransition.bound-details.right.padding = #4
       a \vowelTransition b
-      \temporary \override VowelTransition.springs-and-rods = #ly:spanner::set-spacing-rods
+      \extra \override VowelTransition.springs-and-rods = #ly:spanner::set-spacing-rods
       c \vowelTransition d
       e \vowelTransition f
       \revert VowelTransition.springs-and-rods

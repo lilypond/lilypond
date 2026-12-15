@@ -2546,7 +2546,7 @@ before the new scaling takes effect."
   "Used by @code{\\magnifyMusic} and @code{\\magnifyStaff}.  For each
 prop in @var{props}, find the current value of the requested prop, scale
 it by the magnification factor @var{mag}, and do the equivalent of a
-@code{\\temporary@tie{}\\override} with the new value in the appropriate
+@code{\\extra@tie{}\\override} with the new value in the appropriate
 context.  If @var{allowed-to-shrink?} is @code{#f}, don't let the new
 value be less than the current value.  @var{func-name} is either
 @code{'magnifyMusic} or @code{'magnifyStaff}.  The @var{props} list is
@@ -2640,7 +2640,7 @@ list is formatted like:
 exactly to the @var{mag} value will not work.  This uses two reference
 values for @code{beam-thickness} to determine an acceptable value when
 scaling, then does the equivalent of a
-@code{\\temporary@tie{}\\override} with the new value."
+@code{\\extra@tie{}\\override} with the new value."
   (make-apply-context
    (lambda (context)
      (let* ((grob-def (ly:context-grob-definition context 'Beam))

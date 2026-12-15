@@ -271,7 +271,7 @@ The @code{\revert} command has the following syntax and causes
 the value of the property to revert to its original default
 value; note, not its previous value if several @code{\override}
 commands have been issued.@footnote{The behaviour of
-@code{\revert} can be changed by using @code{\temporary
+@code{\revert} can be changed by using @code{\extra
 \override}; see @rextend{Intermediate substitution functions}.}
 
 @example

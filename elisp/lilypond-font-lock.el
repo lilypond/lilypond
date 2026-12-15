@@ -196,7 +196,7 @@ like `define-public' or `my-func'."
 ;; ... the right side of '=' -mark
       (lilypond--rule "[ \t]*=[ \t]*\\([_a-zA-Z.0-9-]+\\)" notes 1 'font-lock-variable-name-face)
 
-;; ... the grob path after \override, \revert, \overrideProperty (and \temporary
+;; ... the grob path after \override, \revert, \overrideProperty (and \extra
 ;;     ones), e.g. Stem.cross-staff or Voice.Stem.thickness.  Without
 ;;     this, only \override got it, through the `=' rules above.
       (lilypond--rule (concat "\\\\\\(?:override\\|revert\\|overrideProperty\\)[ \t\n]+"

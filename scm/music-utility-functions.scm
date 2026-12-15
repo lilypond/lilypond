@@ -22,8 +22,8 @@
 
 (define-public (make-grob-property-set grob gprop val)
   "Make a @code{Music} expression that overrides a @var{gprop} to
-@var{val} in @var{grob}.  Does a pop first, i.e., this is not a
-@code{\\temporary \\override}."
+@var{val} in @var{grob}.  Does a pop first, i.e., this is not an
+@code{\\extra \\override}."
   (make-music 'OverrideProperty
               'symbol grob
               'grob-property-path (list gprop)
@@ -32,7 +32,7 @@
 
 (define-public (make-grob-property-override grob gprop val)
   "Make a @code{Music} expression that overrides @var{gprop} to
-@var{val} in @var{grob}.  This is a @code{\\temporary \\override},
+@var{val} in @var{grob}.  This is an @code{\\extra \\override},
 making it possible to @code{\\revert} to any previous value afterwards."
   (make-music 'OverrideProperty
               'symbol grob

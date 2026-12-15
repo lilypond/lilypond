@@ -2549,9 +2549,9 @@ arpeggioMusic = {
 @end lilypond
 
 @funindex \once
-@funindex \temporary
+@funindex \extra
 
-@q{override} の形では、@code{\offset} の前に @code{\once} や @code{\temporary}
+@q{override} の形では、@code{\offset} の前に @code{\once} や @code{\extra}
 を置くことができ、@code{\revert} で元に戻すことができます
 (@rextend{Intermediate substitution functions} を参照してください)。つまり、@c
 @code{\offset} は実際には @var{property} の @code{\override} を作成している@c
@@ -2573,7 +2573,7 @@ music = { c'8\< d' e' f'\! }
   \bar "||"
   \override Hairpin.height = 0.2
   \music
-  \temporary \offset height 2 Hairpin
+  \extra \offset height 2 Hairpin
   \music
   \music
   \revert Hairpin.height
@@ -4760,10 +4760,10 @@ Grob の名前である場合、結果はその Grob の @code{\override} とな
 @code{\override} として用いる場合には、ハイフンを付けないでください。
 
 @funindex \once
-@funindex \temporary
+@funindex \extra
 
 @code{\override} として使用する場合、@code{\alterBroken} は
-@code{\once} や @code{\temporary} を前置することができ、@c
+@code{\once} や @code{\extra} を前置することができ、@c
 @code{\revert} で元に戻すことができます
 (@rextend{Intermediate substitution functions} を参照してください)。
 

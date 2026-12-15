@@ -284,7 +284,7 @@ sintaxis y ocasiona que el valor de la propiedad se devuelva a su
 valor predeterminado original; observe que no es a su valor previo
 si se han utilizado varias instrucciones
 @code{\override}.@footnote{El comportamiento de @code{\revert} se
-puede cambiar usando @code{\temporary \override}; véase
+puede cambiar usando @code{\extra \override}; véase
 @rextend{Intermediate substitution functions}.}
 
 @example

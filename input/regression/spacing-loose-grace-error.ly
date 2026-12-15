@@ -1,4 +1,4 @@
-\version "2.17.6"
+\version "2.20.0"
 
 #(ly:expect-warning (G_ "Cannot determine neighbors for floating column."))
 #(ly:expect-warning (G_ "Loose column does not have right side to attach to."))
@@ -18,7 +18,7 @@ texidoc = "Even in case of incorrect contexts (eg. shortlived
 
 %% Needs this faulty old definition of \afterGrace to trigger the problem.
 afterGrace =
-#(define-music-function (parser location main grace) (ly:music? ly:music?)
+#(define-music-function (main grace) (ly:music? ly:music?)
    (_i "Create @var{grace} note(s) after a @var{main} music expression.")
    (let ((main-length (ly:music-length main))
          (fraction  (ly:parser-lookup 'afterGraceFraction)))
