@@ -23,9 +23,15 @@ import optparse
 import os
 import sys
 
-sys.stdin = codecs.getreader('utf-8')(sys.stdin.detach())
-sys.stdout = codecs.getwriter('utf-8')(sys.stdout.detach())
-sys.stderr = codecs.getwriter('utf-8')(sys.stderr.detach())
+# Use UTF-8 encoding for all standard streams.
+for stream in (sys.stdin, sys.stdout, sys.stderr):
+    if hasattr(stream, "reconfigure"):
+        # For Python >= 3.7, allowing `breakpoint()`.
+        # Not needed for Python >= 3.15, which uses UTF-8 by default.
+        stream.reconfigure(encoding="utf-8")
+    else:
+        stream = codecs.getreader('utf-8')(stream.detach())
+
 
 # Lilylib globals.
 program_name = os.path.basename(sys.argv[0])
