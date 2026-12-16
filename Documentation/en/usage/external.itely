@@ -352,11 +352,6 @@ These are separate programs from @command{lilypond} itself, and are
 run on the command line; see @ref{Command-line usage} for more
 information.
 
-@knownissues
-We unfortunately do not have the resources to maintain these
-programs; please consider them @qq{as-is}.  Patches are appreciated, but
-bug reports will almost certainly not be resolved.
-
 @menu
 * Invoking midi2ly::     Importing MIDI.
 * Invoking musicxml2ly:: Importing MusicXML.
@@ -607,8 +602,10 @@ is active if the input file has @file{.mxl} as the extension.
 @node Invoking abc2ly
 @subsection Invoking @code{abc2ly}
 
-@warning{This is not currently supported and may eventually be removed
-from future versions of LilyPond.}
+@warning{This program not currently supported and may eventually
+be removed from future versions of LilyPond.  We are glad to get
+bug reports, though (and patches as well!), but it might take a
+very long time – if ever – until bugs get resolved by ourselves.}
 
 @cindex ABC
 
@@ -675,8 +672,10 @@ ABC synchronizes words and notes at the beginning of a line;
 @node Invoking etf2ly
 @subsection Invoking @command{etf2ly}
 
-@warning{This is not currently supported and may eventually be removed
-from future versions of LilyPond.}
+@warning{This program not currently supported and may eventually
+be removed from future versions of LilyPond.  We are glad to get
+bug reports, though (and patches as well!), but it might take a
+very long time – if ever – until bugs get resolved by ourselves.}
 
 @cindex Enigma Transport Format
 @cindex ETF
