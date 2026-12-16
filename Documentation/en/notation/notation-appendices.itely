@@ -3235,7 +3235,7 @@ installation.
 @funindex showLastLength
 @funindex showFirstLength
 These are variables defined directly in Scheme.  Their direct
-use by users is strongly discouraged because their scoping
+use by users is discouraged in general because their scoping
 semantics can be confusing.
 
 When the value of such a variable is changed in a @file{.ly} file,
@@ -3248,19 +3248,19 @@ difficult to track down.
 
 Among others, the following parser variables are used by LilyPond:
 
-@itemize @w{}
-@item @code{afterGraceFraction}
-@item @code{input-language}
-@item @code{musicQuotes}
-@item @code{output-count}
-@item @code{output-suffix}
-@item @code{partCombineListener}
-@item @code{pitchnames}
-@item @code{toplevel-bookparts}
-@item @code{toplevel-scores}
-@item @code{showLastLength}
-@item @code{showFirstLength}
-@end itemize
+@example
+afterGraceFraction
+input-language
+musicQuotes
+output-count
+output-suffix
+partCombineListener
+pitchnames
+toplevel-bookparts
+toplevel-scores
+showLastLength
+showFirstLength
+@end example
 
 @item prob
 @cindex prob
