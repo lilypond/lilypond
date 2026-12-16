@@ -3061,10 +3061,9 @@ or in the source code.
 
 @table @asis
 
+@item alist
 @cindex alist
 @cindex association list
-
-@item alist
 An association list or @dfn{alist} for short is a Scheme pair
 that associates a value with a key: @w{@code{(@var{key} . @var{value})}}.  For
 example, in @file{scm/lily.scm}, the alist
@@ -3073,9 +3072,8 @@ example, in @file{scm/lily.scm}, the alist
 that type check failures can be reported with a console message that
 includes the name of the expected type predicate.
 
-@cindex callback
-
 @item callback
+@cindex callback
 A @dfn{callback} is a routine, function or method whose reference is
 passed as an argument in a call to another routine, thus allowing
 the called routine to invoke it.  The technique enables a
@@ -3083,9 +3081,8 @@ lower-level software layer to call a function defined in a higher
 layer.  Callbacks are used extensively in LilyPond to make
 user-level Scheme code control many low-level actions.
 
-@cindex closure
-
 @item closure
+@cindex closure
 In Scheme, a @dfn{closure} is created when a function, usually
 a lambda expression (i.e., an ad-hoc, anonymous function), is
 passed as a variable.  The closure contains
@@ -3098,11 +3095,10 @@ variables, which in turn are used in the calculation.  One useful property of
 closures is the preservation of internal variable values between
 invocations, thus permitting state to be maintained.
 
+@item glyph
 @cindex glyph
 @cindex font
 @cindex typeface
-
-@item glyph
 A @dfn{glyph} is a particular graphical representation of a typographic
 character, or a combination of two (or more) characters forming a ligature.
 A set of glyphs with a single style and shape comprise a font, and
@@ -3112,11 +3108,10 @@ See also:
 @ref{Fonts},
 @ref{Special characters}.
 
+@item grob
 @cindex grob
 @cindex layout object
 @cindex graphical object
-
-@item grob
 LilyPond objects that represent items of notation in the printed
 output such as note heads, stems, slurs, ties, fingering, clefs,
 etc., are called @q{Layout objects}, often known as @q{GRaphical
@@ -3130,9 +3125,8 @@ See also:
 @rinternals{grob-interface},
 @rinternals{All layout objects}.
 
-@cindex Guile
-
 @item Guile
+@cindex Guile
 The Scheme language implementation used by LilyPond is called
 @uref{https://www.gnu.org/software/guile/, Guile}, which is an
 acronym for @q{GNU Ubiquitous Intelligent Language for
@@ -3143,11 +3137,10 @@ belongs.
 See also:
 @rextend{Scheme tutorial}.
 
+@item immutable
 @cindex immutable object
 @cindex immutable property
 @cindex shared property
-
-@item immutable
 An @dfn{immutable} object is one whose state cannot be modified
 after creation, in contrast to a mutable object, which can be
 modified after creation.
@@ -3159,11 +3152,10 @@ In apparent contradiction to the name, they can be changed using
 
 See also below for mutable objects.
 
+@item interface
 @cindex interface
 @funindex grob-interface
 @cindex graphical object interface
-
-@item interface
 Actions and properties that are common to a number of grobs are
 grouped together in an object called a @code{grob-interface}, or
 just @dfn{interface} for short.
@@ -3175,11 +3167,10 @@ See also:
 @rlearning{Properties found in interfaces}.@*
 @rinternals{Graphical Object Interfaces}.
 
+@item lexer
 @cindex lexer, for LilyPond
 @cindex LilyPond lexer
 @cindex @command{flex} program
-
-@item lexer
 A @dfn{lexer} is a program that converts a sequence of
 characters into a sequence of tokens, a process called @dfn{lexical
 analysis}.  The LilyPond lexer converts the stream obtained from an
@@ -3190,10 +3181,9 @@ The LilyPond lexer is built using the @command{flex} program from the lexer file
 is part of the source code and not included in the LilyPond
 binary installation.
 
+@item mutable
 @cindex mutable object
 @cindex mutable property
-
-@item mutable
 A @dfn{mutable} object is one whose state can be modified after
 creation, in contrast to an immutable object, whose state is fixed
 at the time of creation.
@@ -3204,20 +3194,18 @@ computations are stored in mutable properties.
 
 See also above for immutable objects.
 
-@funindex output-def
-
 @item output-def
+@funindex output-def
 An instance of the @code{Output-def} class contains the methods and
 data structures associated with an output block.  Instances are
 created for MIDI, layout, and paper blocks.
 
+@item parser
 @cindex parser
 @cindex @command{bison} program
 @cindex LilyPond grammar
 @cindex grammar, for LilyPond
 @cindex BNF
-
-@item parser
 A @dfn{parser} analyzes the sequence of tokens produced by a
 lexer to determine its grammatical structure, grouping the tokens
 progressively into larger groupings according to the rules of the
@@ -3231,6 +3219,7 @@ gets processed by a parser generator, @command{bison}, to build the parser.  It 
 part of the source code and not included in the LilyPond binary
 installation.
 
+@item parser variable
 @cindex parser variable
 @cindex Scheme variable
 @cindex global variable
@@ -3245,8 +3234,6 @@ installation.
 @funindex toplevel-scores
 @funindex showLastLength
 @funindex showFirstLength
-
-@item parser variable
 These are variables defined directly in Scheme.  Their direct
 use by users is strongly discouraged because their scoping
 semantics can be confusing.
@@ -3275,10 +3262,9 @@ Among others, the following parser variables are used by LilyPond:
 @item @code{showFirstLength}
 @end itemize
 
+@item prob
 @cindex prob
 @cindex property object
-
-@item prob
 PRoperty OBjects, or @dfn{probs} for short, are instances of
 the @code{Prob} class, a simple base class for objects that have
 mutable and immutable property alists and the methods to manipulate
@@ -3287,10 +3273,9 @@ them.  The @code{Music} and @code{Stream_event} classes derive from
 to hold the formatted content of system grobs and titling blocks
 during page layout.
 
+@item smob
 @cindex smob
 @cindex Scheme object
-
-@item smob
 @dfn{Smobs}, or ScheMe OBjects, are part of the mechanism used
 by Guile to export C and C++ objects to Scheme code.  In LilyPond,
 smobs are created from C++ objects through macros.  There are two
@@ -3299,9 +3284,8 @@ objects like numbers, and complex smobs, used for objects with
 identities.  If you have access to the LilyPond sources, more
 information can be found in file @file{lily/includes/smob.hh}.
 
-@cindex skyline
-
 @item skyline
+@cindex skyline
 A @dfn{skyline} is a curve along either the horizontal or vertical
 axis that represents the outlines of one or more grobs.  It is
 primarily used to avoid collision between grobs and to retain some
@@ -3327,9 +3311,8 @@ lower vertical skylines of the @code{VerticalAxisGroup} grobs.
 
 See also: @rcontrib{Debugging skylines}.
 
-@cindex spanner
-
 @item spanner
+@cindex spanner
 @dfn{Spanners} are a class of grobs that are not horizontally
 fixed on one point of the score but extend from one point to
 another.  Examples include beams, ties, and slurs, as well as
@@ -3353,9 +3336,8 @@ See also: @ref{Spanners}.@*
 @rinternals{All layout objects},
 @rinternals{spanner-interface}.
 
-@cindex stencil
-
 @item stencil
+@cindex stencil
 An instance of the @code{Stencil} class holds the information
 required to print a typographical object, a @dfn{stencil}.  It is a simple smob
 containing a confining box, which defines the vertical and
