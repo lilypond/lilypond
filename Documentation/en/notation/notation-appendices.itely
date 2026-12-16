@@ -3130,6 +3130,19 @@ See also:
 @rinternals{grob-interface},
 @rinternals{All layout objects}.
 
+@cindex Guile
+
+@item Guile
+The Scheme language implementation used by LilyPond is called
+@uref{https://www.gnu.org/software/guile/, Guile}, which is an
+acronym for @q{GNU Ubiquitous Intelligent Language for
+Extensions}.  It is the official extension language of the
+@uref{https://www.gnu.org/, GNU project}, to which LilyPond
+belongs.
+
+See also:
+@rextend{Scheme tutorial}.
+
 @cindex immutable object
 @cindex immutable property
 @cindex shared property
@@ -3285,6 +3298,34 @@ types of smob objects: simple smobs, intended for simple immutable
 objects like numbers, and complex smobs, used for objects with
 identities.  If you have access to the LilyPond sources, more
 information can be found in file @file{lily/includes/smob.hh}.
+
+@cindex skyline
+
+@item skyline
+A @dfn{skyline} is a curve along either the horizontal or vertical
+axis that represents the outlines of one or more grobs.  It is
+primarily used to avoid collision between grobs and to retain some
+padding between two staves.  A vertical skyline is a curve along
+the horizontal axis and vice versa.
+
+In the image below, the magenta and cyan curves are the upper and
+lower vertical skylines of the @code{VerticalAxisGroup} grobs.
+
+@lilypond[quote,staffsize=26]
+<<
+  \new Staff { cis'2 cis2 }
+  \new Staff { a'''2 a''2 }
+>>
+
+\layout {
+  \context {
+    \Score
+    \override VerticalAxisGroup.show-vertical-skylines = ##t
+  }
+}
+@end lilypond
+
+See also: @rcontrib{Debugging skylines}.
 
 @cindex spanner
 
