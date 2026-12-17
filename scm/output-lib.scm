@@ -1409,27 +1409,34 @@ If @var{data} is @code{#f} or @code{'()}, it is not included in the sum."
     (< (abs (- a b)) 0.01))
 
   (let* ((delta-y (* 0.5 (ly:grob-property spanner 'delta-position)))
+         ;; left bound: usually NoteHead
          (left-span (ly:spanner-bound spanner LEFT))
          (dots (if (and (grob::has-interface left-span 'note-head-interface)
                         (ly:grob-object left-span 'dot #f))
                    (ly:grob-object left-span 'dot) #f))
-
+         ;; right bound: usually (NonMusical)PaperColumn
          (right-span (ly:spanner-bound spanner RIGHT))
+         ;; catch possible 'conditional-elements of the right bound,
+         ;; i.e. AccidentalPlacement, Arpeggio
+         ;; NB does not catch FingeringColumn at Staff-level.
+         (right-bound-cond-elts
+           (ly:grob-object right-span 'conditional-elements))
          (thickness (* (ly:grob-property spanner 'thickness)
                        (ly:output-def-lookup (ly:grob-layout spanner)
                                              'line-thickness)))
+         ;; `padding' determines the gap after left bounding NoteHead
          (padding (ly:grob-property spanner 'padding 0.5))
+         ;; `common' is usually System
          (common (ly:grob-common-refpoint right-span
                                           (ly:grob-common-refpoint spanner
                                                                    left-span X)
                                           X))
+         ;; `common-y' is usually the left bounding NoteHead
          (common-y (ly:grob-common-refpoint spanner left-span Y))
-         (minimum-length (ly:grob-property spanner 'minimum-length 0.5))
-
+         (left-bound-x-ext (ly:generic-bound-extent left-span common))
          (left-x (+ padding
                     (max
-                     (interval-end (ly:generic-bound-extent
-                                    left-span common))
+                     (interval-end left-bound-x-ext)
                      (if
                       (and dots
                            (close
@@ -1438,24 +1445,30 @@ If @var{data} is @code{#f} or @code{'()}, it is not included in the sum."
                       (interval-end
                        (ly:grob-robust-relative-extent dots common X))
                       (- INFINITY-INT)))))
-         (right-x (max (- (interval-start
-                           (ly:generic-bound-extent right-span common))
-                          padding)
-                       (+ left-x minimum-length)))
+         ;; avoid crossing accidentals/arpeggio of right bound
+         (right-bound-x-ext (ly:generic-bound-extent right-span common))
+         (right-bound-cond-elts-x-ext
+           (ly:relative-group-extent right-bound-cond-elts common X))
+         (all-right-bound-x-ext
+           (interval-union right-bound-cond-elts-x-ext right-bound-x-ext))
+         (right-x (- (interval-start all-right-bound-x-ext) padding))
+         ;; `self-x' is usually the left of the left bounding NoteHead
          (self-x (ly:grob-relative-coordinate spanner common X))
          (dx (- right-x left-x))
-         (exp (list 'path thickness
-                    `(rmoveto
-                      ,(- left-x self-x) 0
+         (expr (list 'path thickness
+                     `(rmoveto
+                       ,(- left-x self-x) 0
+                       rcurveto
+                       ,(/ dx 3)
+                       0
+                       ,dx ,(* 0.66 delta-y)
+                       ,dx ,delta-y))))
 
-                      rcurveto
-                      ,(/ dx 3)
-                      0
-                      ,dx ,(* 0.66 delta-y)
-                      ,dx ,delta-y))))
+    (when (>= left-x right-x)
+      (ly:warning "BendAfter too small"))
 
     (ly:make-stencil
-     exp
+     expr
      (cons (- left-x self-x) (- right-x self-x))
      (cons (min 0 delta-y)
            (max 0 delta-y)))))

@@ -554,7 +554,8 @@ vertically.")))))
 
     (BendAfter
      . (
-        (minimum-length . 0.5)
+        (minimum-length . 2)
+        (springs-and-rods . ,ly:spanner::set-spacing-rods)
         (stencil . ,bend::print)
         (thickness . 2.0)
         (meta . ((class . Spanner)
