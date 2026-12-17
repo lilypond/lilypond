@@ -3130,7 +3130,7 @@ LilyPond では、ミュータブル プロパティは Grob ごとに固有の�
 @node output-def
 @unnumberedsubsec output-def (出力定義クラス)
 
-@funindex output-def
+@cindex output-def
 
 @code{Output-def} クラスのインスタンスは、出力ブロックに関連した@c
 データ構造やメソッドを保持します。インスタンスは midi, layout, paper

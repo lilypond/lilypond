@@ -3195,7 +3195,7 @@ computations are stored in mutable properties.
 See also above for immutable objects.
 
 @item output-def
-@funindex output-def
+@cindex output-def
 An instance of the @code{Output-def} class contains the methods and
 data structures associated with an output block.  Instances are
 created for MIDI, layout, and paper blocks.

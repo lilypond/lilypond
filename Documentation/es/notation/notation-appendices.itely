@@ -3226,7 +3226,7 @@ propiedades mutables.
 
 See also above for immutable objects.
 
-@funindex output-def
+@cindex output-def
 
 @item output-def (definición de salida)
 Una instancia de la clase @code{Output-def} contiene los métodos y

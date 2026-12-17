@@ -3484,7 +3484,7 @@ Guida alla notazione:
 @node output-def
 @unnumberedsubsec output-def
 
-@funindex output-def
+@cindex output-def
 
 Un'istanza della classe @code{Output-def} contiene i metodi e le
 strutture dei dati associate con un blocco di output. Tali istanze

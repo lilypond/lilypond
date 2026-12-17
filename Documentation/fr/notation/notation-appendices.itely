@@ -3345,7 +3345,7 @@ altérables.
 Voir ci-dessus pour les objets inaltérables.
 
 @item output-def (définition de sortie)
-@funindex output-def
+@cindex output-def
 @cindex sortie, définition
 @cindex définition de sortie
 
