@@ -88,14 +88,6 @@ Point and the match data are left alone."
                     'lyrics)
                    (t 'music)))))))
 
-(defconst lilypond--identifier-continues-re
-  "[[:alpha:][:nonascii:]]\\|[-_][[:alpha:][:nonascii:]]"
-  "Text that continues an identifier whose first part was just matched.
-LilyPond identifiers consist of letters (including non-ASCII ones) with
-single hyphens or underscores allowed between letters.  So `a-list' is
-an identifier, while `a--' and `a__' are the note `a' followed by two
-characters that are not part of a name.")
-
 (defun lilypond--matcher (regexp accept &optional offset reject-after)
   "Return a font-lock matcher for REGEXP restricted to contexts in ACCEPT.
 The context is determined at the beginning of the match plus OFFSET.

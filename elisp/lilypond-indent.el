@@ -38,7 +38,9 @@
 ;;; Code:
 
 (require 'scheme)
+(require 'cl-lib)
 (require 'lilypond-syntax)
+(require 'lilypond-dictionary)
 
 (defcustom lilypond-indent-level 2
   "*Indentation of lilypond statements with respect to containing block."
@@ -82,6 +84,33 @@
   "Obsolete; Scheme code is indented like in `scheme-mode'.")
 (make-obsolete-variable 'lilypond-scheme-paren-offset nil "2.27")
 (make-obsolete-variable 'lilypond-close-scheme-paren-offset nil "2.27")
+
+(defcustom lilypond-hanging-indent 0
+  "*Extra indentation for continuation lines in music, or 0 for none.
+In a block with bar checks, a line that contains a `|' ends a bar, and
+the line after it starts the next one.  A later line of the same bar is
+indented by this much more, so that a long bar reads as a hanging
+paragraph.  A block started on such a continuation line carries the
+extra indentation with it.  Blocks without bar checks (\\header,
+\\paper, ...) are not affected."
+  :group 'LilyPond
+  :type 'integer)
+
+(defcustom lilypond-continuation-indent 2
+  "*Extra indentation for a line that continues an unfinished assignment.
+This applies when the previous line ends in `=' or right after the
+property path of an \\override, \\set or \\tweak (so that the value
+is still to come), and when the line itself starts with `='.  Zero
+disables it."
+  :group 'LilyPond
+  :type 'integer)
+
+(defcustom lilypond-continuation-indent-toplevel nil
+  "*Non-nil means continuation indentation also applies outside any block.
+Top level definitions are often written with the value starting in
+the first column on the line after the `=', so this is off by default."
+  :group 'LilyPond
+  :type 'boolean)
 
 (defcustom lilypond-fancy-comments t
   "*Non-nil means distiguish between %, %%, and %%% for indentation."
@@ -128,6 +157,228 @@ or, if already present, remove it."
   (let ((open (nth 1 (syntax-ppss))))
     (and open (eq (char-after open) ?\() t)))
 
+;;; Hanging indentation
+
+(defun lilypond--bar-in-range-p (from to open)
+  "Non-nil if a `|' directly inside the block OPEN lies between FROM and TO."
+  (save-excursion
+    (goto-char from)
+    (let (found)
+      (while (and (not found) (search-forward "|" to t))
+        (let ((state (save-excursion (syntax-ppss (1- (point))))))
+          (when (and (not (nth 8 state)) (eq (nth 1 state) open))
+            (setq found t))))
+      found)))
+
+(defvar-local lilypond--bar-cache nil
+  "Alist (MARKER . HAS-BARS) of `lilypond--block-has-bars-p' results.
+Cleared whenever text other than whitespace changes, so that indenting
+many lines (which only changes whitespace) keeps it.")
+
+(defun lilypond--invalidate-bar-cache (beg end &rest _)
+  "Forget cached bar information if non-whitespace text changes.
+For `before-change-functions' and `after-change-functions'."
+  (when (and lilypond--bar-cache
+             (string-match-p "[^ \t\n]" (buffer-substring-no-properties beg end)))
+    (dolist (entry lilypond--bar-cache) (set-marker (car entry) nil))
+    (setq lilypond--bar-cache nil)))
+
+(defun lilypond--scan-block-for-bars (open)
+  "Non-nil if the block starting at OPEN has a `|' directly inside it.
+Nested blocks are skipped, not searched."
+  (save-excursion
+    (let ((end (condition-case nil (scan-lists open 1 0) (scan-error (point-max))))
+          found)
+      (goto-char (1+ open))
+      (while (and (not found) (re-search-forward "[|{]" end t))
+        (let ((state (save-excursion (syntax-ppss (1- (point))))))
+          (cond
+           ((nth 8 state))              ; in a string or comment
+           ((eq (char-before) ?|)
+            (when (eq (nth 1 state) open) (setq found t)))
+           ((eq (nth 1 state) open)     ; a nested block: skip it
+            (condition-case nil
+                (goto-char (scan-lists (1- (point)) 1 0))
+              (scan-error (goto-char end)))))))
+      found)))
+
+(defun lilypond--block-has-bars-p (open)
+  "Cached version of `lilypond--scan-block-for-bars'."
+  (let ((entry (cl-find open lilypond--bar-cache
+                        :key (lambda (e) (marker-position (car e))))))
+    (if entry
+        (cdr entry)
+      (let ((result (and (lilypond--scan-block-for-bars open) t)))
+        ;; Keep a handful of blocks, the innermost ones being the busiest.
+        (when (> (length lilypond--bar-cache) 8)
+          (set-marker (car (car (last lilypond--bar-cache))) nil)
+          (setq lilypond--bar-cache (butlast lilypond--bar-cache)))
+        (push (cons (copy-marker open) result) lilypond--bar-cache)
+        result))))
+
+(defconst lilypond--path-re "[A-Za-z][-_A-Za-z0-9]*\\(?:\\.[A-Za-z][-_A-Za-z0-9]*\\)*"
+  "A grob or context property path such as Stem.thickness.")
+
+(defun lilypond--duration-token-re ()
+  "Return the regexp for tokens that take up musical time, or a command."
+  (let ((names (mapconcat #'regexp-quote
+                          (sort (copy-sequence lilypond-non-capitalized-reserved-words)
+                                (lambda (a b) (> (length a) (length b))))
+                          "\\|")))
+    (concat "\\(\\\\[A-Za-z]+\\)"
+            ;; A note, rest, spacer or `q', or a word with a duration
+            ;; (`bd4'), after a delimiter.
+            "\\|\\(?:^\\|[ \t<{[(~/|!)]\\)"
+            "\\(\\(?:\\(?:" names "\\)[,']*[?!]?\\|[rRsq]\\|[a-z][-a-z]*[0-9]+\\)"
+            "\\)")))
+
+(defconst lilypond--non-durational-skippers
+  '(("key"   . "[ \t]*[^ \t\n\\]+[ \t]*\\\\[A-Za-z]+")
+    ("clef"  . "[ \t]*\\(?:\"[^\"]*\"\\|[^ \t\n]+\\)\\(?:[ \t]*[-+_^]?[0-9]+\\)?")
+    ("time"  . "[ \t]*\\(?:[0-9,]+[ \t]+\\)?[0-9]+/[0-9]+")
+    ("tempo" . ".*")
+    ("mark"  . "[ \t]*[^ \t\n\\]*")
+    ("override" . value) ("set" . value) ("overrideProperty" . value)
+    ("tweak" . value) ("revert" . path) ("unset" . path))
+  "Commands whose arguments are not music, and how to skip them.
+A regexp is matched after the command; `value' means a property path
+and then an optional `=' and value, `path' just the path.")
+
+(defun lilypond--skip-value ()
+  "Skip one value: a string, a Scheme datum or a plain token."
+  (skip-chars-forward " \t\n")
+  (cond ((eq (char-after) ?\") (forward-sexp 1))
+        ((eq (char-after) ?#)
+         (skip-chars-forward "#'`,")
+         (if (eq (char-after) ?\() (forward-sexp 1)
+           (skip-chars-forward "^ \t\n")))
+        (t (skip-chars-forward "^ \t\n"))))
+
+(defun lilypond--skip-command-args (cmd)
+  "Skip the arguments of the command CMD that ends at point, if not music."
+  (let ((how (cdr (assoc cmd lilypond--non-durational-skippers))))
+    (cond
+     ((null how))
+     ((stringp how)
+      (when (looking-at how) (goto-char (match-end 0))))
+     (t
+      (when (looking-at (concat "[ \t]+" lilypond--path-re))
+        (goto-char (match-end 0))
+        (when (eq how 'value)
+          (if (looking-at "[ \t]*=[ \t]*")
+              (progn (goto-char (match-end 0)) (lilypond--skip-value))
+            (when (equal cmd "tweak") (lilypond--skip-value)))))))))
+
+(defun lilypond--region-has-duration-p (from to _open)
+  (save-excursion
+    (goto-char from)
+    (let ((re (lilypond--duration-token-re)) (case-fold-search nil) found)
+      (while (and (not found) (< (point) to) (re-search-forward re to t))
+        ;; Capture everything from the match first: `syntax-ppss' may run
+        ;; the propertize function, which clobbers the match data.
+        (let* ((cmd (match-string 1))
+               (beg (or (match-beginning 1) (match-beginning 2)))
+               (end (match-end 0))
+               (state (save-excursion (syntax-ppss beg))))
+          (cond
+           ((or (nth 8 state)
+                (let ((o (nth 1 state))) (and o (eq (char-after o) ?\()))))
+           (cmd
+            (goto-char end)
+            (condition-case nil
+                (lilypond--skip-command-args (substring cmd 1))
+              (error nil)))
+           (t (goto-char end)
+              (unless (looking-at lilypond--identifier-continues-re)
+                (setq found t))))))
+      found)))
+
+(defun lilypond--hanging-indent (open)
+  "Extra indentation for the current line, which is directly inside OPEN.
+Point must be at the beginning of the line.  A line is a continuation
+if music that takes time has already occurred in its bar, that is
+since the last line containing a bar check."
+  (if (or (<= lilypond-hanging-indent 0)
+          ;; A brace block, or `<< ... >>' (whose inner `<' is OPEN).
+          (not (or (eq (char-after open) ?{)
+                   (and (eq (char-after open) ?<)
+                        (eq (char-before open) ?<)))))
+      0
+    (let ((here (point)) (start nil) (reached-open nil))
+      (save-excursion
+        (catch 'done
+          (while (not (bobp))
+            (forward-line -1)
+            (let* ((bol (line-beginning-position))
+                   (eol (line-end-position))
+                   (opener-line (<= bol open eol)))
+              (when (lilypond--bar-in-range-p (if opener-line (1+ open) bol)
+                                              eol open)
+                (setq start (min here (1+ eol)))
+                (throw 'done nil))
+              (when opener-line
+                (setq reached-open t start (1+ open))
+                (throw 'done nil))))))
+      (cond
+       ((null start) 0)
+       ((and reached-open (not (lilypond--block-has-bars-p open))) 0)
+       ((lilypond--region-has-duration-p start here open)
+        lilypond-hanging-indent)
+       (t 0)))))
+
+;;; Continuation of unfinished assignments
+
+(defun lilypond--previous-code-end ()
+  "Move to the end of the code before the beginning of this line.
+Blank lines and comments are skipped.  Return nil at top of buffer."
+  (let (done result)
+    (while (not done)
+      (skip-chars-backward " \t\n")
+      (let ((state (save-excursion (syntax-ppss))))
+        (cond
+         ((bobp) (setq done t))
+         ((nth 4 state) (goto-char (nth 8 state)))
+         ;; Just after the end of a block comment or a line comment's
+         ;; newline: look again at the character before.
+         (t (setq done t result t)))))
+    result))
+
+(defun lilypond--continuation-indent (open)
+  "Extra indentation if this line continues an unfinished assignment.
+Point must be at the beginning of the line; OPEN is the innermost open
+bracket, or nil at top level."
+  (if (or (<= lilypond-continuation-indent 0)
+          (and (null open) (not lilypond-continuation-indent-toplevel)))
+      0
+    (let ((start-of-line (point)))
+      (save-excursion
+        (skip-chars-forward " \t")
+        (cond
+         ;; The line itself starts with `=': the left side is complete.
+         ((and (eq (char-after) ?=)
+               (not (nth 8 (save-excursion (syntax-ppss)))))
+          lilypond-continuation-indent)
+         (t
+          (goto-char start-of-line)
+          (if (not (lilypond--previous-code-end))
+              0
+            (let ((state (save-excursion (syntax-ppss))))
+              (cond
+               ((or (nth 3 state)
+                    (let ((o (nth 1 state)))
+                      (and o (eq (char-after o) ?\())))
+                0)
+               ((eq (char-before) ?=) lilypond-continuation-indent)
+               ((let ((eol (point)))
+                  (save-excursion
+                    (beginning-of-line)
+                    (re-search-forward
+                     (concat "\\\\\\(?:override\\|set\\|overrideProperty\\|tweak\\)[ \t]+"
+                             lilypond--path-re "[ \t]*$")
+                     eol t)))
+                lilypond-continuation-indent)
+               (t 0))))))))))
+
 ;;; Indentation
 
 (defun lilypond--logical-indentation (pos)
@@ -172,7 +423,13 @@ meaning that its indentation should be left alone."
       (cond
        ((nth 3 state) nil)              ; inside a string
        ((nth 4 state) nil)              ; inside a block comment
-       ((null open) 0)                  ; top level
+       ((null open)                     ; top level
+        (save-excursion
+          (skip-chars-forward " \t")
+          (if (or (eolp) (nth 8 (syntax-ppss)))
+              0
+            (progn (beginning-of-line)
+                   (lilypond--continuation-indent nil)))))
        ((eq (char-after open) ?\()      ; embedded Scheme
         (lilypond--scheme-indent state))
        (t
@@ -190,7 +447,11 @@ meaning that its indentation should be left alone."
                (cond ((eq c ?{) lilypond-brace-offset)
                      ((eq c ?<) lilypond-angle-offset)
                      ((eq c ?\[) lilypond-square-offset)
-                     (t 0))))))))))
+                     (t 0))
+               (save-excursion
+                 (beginning-of-line)
+                 (+ (lilypond--hanging-indent open)
+                    (lilypond--continuation-indent open)))))))))))
 
 (defun lilypond--adjust-for-comment (indent)
   "Return INDENT, adjusted if the current line starts with a comment.

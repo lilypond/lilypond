@@ -78,6 +78,14 @@
 Only braces are parentheses here; see `lilypond-syntax-propertize' for
 the context dependent rest.")
 
+(defconst lilypond--identifier-continues-re
+  "[[:alpha:][:nonascii:]]\\|[-_][[:alpha:][:nonascii:]]"
+  "Text that continues an identifier whose first part was just matched.
+LilyPond identifiers consist of letters (including non-ASCII ones) with
+single hyphens or underscores allowed between letters.  So `a-list' is
+an identifier, while `a--' and `a__' are the note `a' followed by two
+characters that are not part of a name.")
+
 (defconst lilypond--syn-open-scheme  (string-to-syntax "()"))
 (defconst lilypond--syn-close-scheme (string-to-syntax ")("))
 (defconst lilypond--syn-open-angle   (string-to-syntax "(>"))
