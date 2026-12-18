@@ -52,7 +52,6 @@ the other @code{\\book} commands create additional output files.
 } % begin verbatim
 
 
-
 #(define-public (add-score score)
    (module-define! (current-module) 'toplevel-scores
                    (cons score (module-ref (current-module) 'toplevel-scores '()))))

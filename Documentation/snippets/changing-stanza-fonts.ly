@@ -6,7 +6,7 @@
 %%
 %% This file is in the public domain.
 %%
-%% Note: this file needs at least LilyPond version 2.25.6.
+%% Note: this file needs at least LilyPond version 2.27.0.
 
 \version "2.27.0"
 

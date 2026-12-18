@@ -8,7 +8,7 @@
 %%
 %% Note: this file needs at least LilyPond version 2.25.35.
 
-\version "2.25.80"
+\version "2.25.35"
 
 \header {
   categories = "Spacing"
