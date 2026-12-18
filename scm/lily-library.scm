@@ -1330,6 +1330,17 @@ emitted and the version is considered invalid."
      (else
       version))))
 
+(define-public (with-deprecation-version version func . rest)
+  "This will execute the given func with the given arguments when the current
+main input file is of version @code{version} or later.  The version is
+specified as a list of three numbers.  If no file version is available, the
+function is called anyway."
+  (let ((version-seen (ly:parser-lookup 'version-seen)))
+    (cond ((and (pair? version-seen) (lexicographic-list-compare? < version-seen version))
+           #f)
+          ((apply func rest))
+          (else #t))))
+
 (define convert-ly-msg
   (match (ly:version)
     ((major minor . rest)
