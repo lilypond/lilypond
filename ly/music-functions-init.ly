@@ -2543,14 +2543,15 @@ tempoMark =
   (make-music 'TempoMarkEvent 'text text))
 
 temporary =
-#(let ((warned? #f))
-   (define-music-function (music) (ly:music?)
-     (_i "Compatibility wrapper equivalent to @code{\\extra}.")
-     (let ((res (extra music)))
-       (when (not warned?)
-         (ly:music-message res (G_"`\\temporary` has been replaced with `\\extra`"))
-         (set! warned? #t))
-       res)))
+#(define-music-function (music) (ly:music?)
+   (_i "Compatibility wrapper equivalent to @code{\\extra}.")
+   (let ((res (extra music)))
+     (with-deprecation-version '(2 27 7)
+                               ly:music-warning
+                               res
+                               (G_ "~a has been replaced with ~a")
+                               "\\temporary" "\\extra")
+     res))
 
 %% The reasoning behind using RIGHT for \textMark and LEFT for \textEndMark
 %% is that we may want to generalize horizontal-direction to be also a grob
