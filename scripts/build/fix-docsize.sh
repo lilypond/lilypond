@@ -72,9 +72,15 @@ files=$(for filename in $files
 
 # echo "substituting size for:" $files >&2
 
-script=$(ls -sLh $files |
-	     sed 's/^[ 	]*\([^ 	]*\)[ 	]*\([^ 	]*\)[ 	]*$/'\
-'\/<!-- file-size:\/s|<!-- file-size:\\([^>]*\\)href="\2"\\([^>]*\\)-->|\\1\1\\2|/')
+script=$(ls -lgoL $files |
+             awk 'BEGIN { print "/<!-- file-size:/ {" };
+                  NF > 4 {
+                    sz = ($3 < 10000) ? sprintf("%d",$3) : \
+                         (($3 < 10e6) ? sprintf("%.1fK",$3/1000) : sprintf("%.1fM",$3/1e6));
+                    printf("s|<!-- file-size:\\([^>]*\\)href=\"%s\"\\([^>]*\\)-->" \
+                           "|\\1%s\\2|\n", $NF, sz);
+                         };
+                  END { print "}"; }')
 
 # Using the same script for every file is efficient but it means that
 # every file here gets touched, even those containing only references
