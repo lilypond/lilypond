@@ -1,4 +1,4 @@
-\version "2.27.6"
+\version "2.27.7"
 
 #(ly:set-option 'warning-as-error #t)
 #(ly:expect-warning (G_ "cannot find line breaking that satisfies constraints"))

@@ -1,4 +1,4 @@
-\version "2.27.6"
+\version "2.27.7"
 
 \header {
   texidoc = "The beams of a chord tremolo between whole notes are

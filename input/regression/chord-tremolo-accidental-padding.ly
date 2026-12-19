@@ -1,4 +1,4 @@
-\version "2.27.6"
+\version "2.27.7"
 
 \header {
   texidoc = "Chord-tremolo beams keep less padding from accidentals than

@@ -1,4 +1,4 @@
-\version "2.27.6"
+\version "2.27.7"
 
 #(ly:expect-warning (G_ "no room for tremolo beam between the notes"))
 
