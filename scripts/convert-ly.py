@@ -348,7 +348,12 @@ def do_one_file(infile_name):
             with open(infile_name, 'w', encoding='utf-8') as f:
                 f.write(result)
     else:
+        # In case stderr and stdout are both sent to the console, avoid
+        # interleaving prior or later errors with the lilypond code being
+        # written here.
+        sys.stderr.flush()
         sys.stdout.write(result)
+        sys.stdout.flush()
 
     sys.stderr.flush()
 
