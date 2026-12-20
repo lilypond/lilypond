@@ -147,9 +147,11 @@ Spacing_spanner::note_spacing (Grob * /* me */, Paper_column *lc,
   Spring ret;
   if (delta_t.main_part_ && !lwhen.grace_part_)
     {
-      // A spring of length and stiffness based on the controlling duration
-      Real len = options->get_duration_space (shortest_playing_len);
       Real min = options->increment_; // canonical notehead width
+      // A spring of length and stiffness based on the controlling duration
+      Real len = isfinite (shortest_playing_len)
+                   ? options->get_duration_space (shortest_playing_len)
+                   : min;
 
       // The portion of that spring proportional to the time between lc and rc
       auto fraction
