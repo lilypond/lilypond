@@ -341,12 +341,14 @@ def do_one_file(infile_name):
     ly.progress('\n')
 
     if global_options.edit:
-        backup = back_up(infile_name, global_options.backup_numbered)
-        outfile = open(infile_name, 'w', encoding='utf-8')
+        # Don't write unchanged content back to the file.  That would update
+        # its modification time without actually modifying the content.
+        if result != input:
+            backup = back_up(infile_name, global_options.backup_numbered)
+            with open(infile_name, 'w', encoding='utf-8') as f:
+                f.write(result)
     else:
-        outfile = sys.stdout
-
-    outfile.write(result)
+        sys.stdout.write(result)
 
     sys.stderr.flush()
 

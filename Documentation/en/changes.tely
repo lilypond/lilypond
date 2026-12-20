@@ -752,6 +752,10 @@ until now.
 @itemize
 
 @item
+@command{convert-ly} @option{--edit} now avoids rewriting the file
+(changing its modification time) when no conversion occurred.
+
+@item
 @command{lilypond-book} has a new option,
 @option{--quote-log-on-failure=@var{n}}, which when
 @option{--redirect-lilypond-output} is also used, copies up to
