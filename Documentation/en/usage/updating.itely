@@ -278,6 +278,9 @@ Show version number and exit.
 @item -h, --help
 Show usage help and exit.
 
+@item --check
+Report an error if any conversion occurs.
+
 @item -d, --diff-version-update
 Increase the @code{\version} string only if the file has actually
 been changed.  In that case, the version header will correspond to
@@ -286,6 +289,11 @@ number will be rounded up to the next stable version number unless
 that would exceed the target version number.  Without this option,
 the version will instead reflect the last @emph{attempted}
 conversion.
+
+@item --dry-run
+Discard the converted output.  With @option{--edit}, skip writing
+back to the file.  When writing to the standard output, copy the
+unconverted input.
 
 @item -e, --edit
 Apply the conversions directly to the input file, modifying it

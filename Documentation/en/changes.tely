@@ -752,6 +752,11 @@ until now.
 @itemize
 
 @item
+@command{convert-ly} has new options useful to maintainers.  The
+@option{--check} option reports an error if any conversion occurs
+and the @option{--dry-run} option discards the converted output.
+
+@item
 @command{convert-ly} @option{--edit} now avoids rewriting the file
 (changing its modification time) when no conversion occurred.
 

@@ -106,6 +106,16 @@ def get_option_parser():
                      "start from VERSION [default: \\version found in file]"),
                  default='')
 
+    p.add_option('', '--check',
+                 help=_("report an error if any conversion occurs"),
+                 action='store_true')
+
+    p.add_option('', '--dry-run',
+                 help=_("Discard the converted output. With --edit, skip "
+                        "writing back to the file. When writing to the "
+                        "standard output, copy the unconverted input."),
+                 action='store_true')
+
     p.add_option('-e', '--edit', help=_("edit in place"),
                  action='store_true')
 
@@ -338,12 +348,13 @@ def do_one_file(infile_name):
         elif not global_options.skip_version_add:
             result = newversion + '\n' + result
 
+    converted = (result != input)
     ly.progress('\n')
 
     if global_options.edit:
         # Don't write unchanged content back to the file.  That would update
         # its modification time without actually modifying the content.
-        if result != input:
+        if converted and not global_options.dry_run:
             backup = back_up(infile_name, global_options.backup_numbered)
             with open(infile_name, 'w', encoding='utf-8') as f:
                 f.write(result)
@@ -352,8 +363,13 @@ def do_one_file(infile_name):
         # interleaving prior or later errors with the lilypond code being
         # written here.
         sys.stderr.flush()
-        sys.stdout.write(result)
+        sys.stdout.write(input if global_options.dry_run else result)
         sys.stdout.flush()
+
+    if global_options.check and converted:
+        msg = f'{infile_name}: ' if infile_name else ''
+        ly.error(msg + _("Check failed"))
+        errors += 1
 
     sys.stderr.flush()
 
