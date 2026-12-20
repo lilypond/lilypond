@@ -40,9 +40,11 @@ stopAppoggiaturaMusic =  {
 startAcciaccaturaMusic =  {
     <>\startGraceSlur
     \extra \override Flag.stroke-style = "grace"
+    \extra \override Beam.stencil = #beam::slashed-stencil
 }
 
 stopAcciaccaturaMusic =  {
+    \revert Beam.stencil
     \revert Flag.stroke-style
     <>\stopGraceSlur
 }

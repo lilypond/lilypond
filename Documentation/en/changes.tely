@@ -219,6 +219,15 @@ None so far.
 @itemize
 
 @item
+@code{\acciaccatura} now prints beamed notes with a slash.
+
+@lilypond[quote,verbatim]
+{
+  \acciaccatura {  g'16 a' b' } c''2
+}
+@end lilypond
+
+@item
 @code{\markup \rhythm} now supports time signatures.
 
 @lilypond[quote,verbatim]

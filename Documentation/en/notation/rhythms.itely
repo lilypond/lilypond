@@ -5060,14 +5060,6 @@ Internals Reference:
 
 @knownissues
 @cindex acciaccatura, multi-note
-@cindex multi-note acciaccatura
-
-A multi-note beamed @dfn{acciaccatura} is printed without a slash,
-and looks exactly the same as a multi-note beamed
-@dfn{appoggiatura}.
-
-@c TODO Add link to LilyPond Wiki snippet to add slash when
-@c      available
 
 Grace sections should only be used within sequential music expressions.
 Nesting grace sections is not supported.
