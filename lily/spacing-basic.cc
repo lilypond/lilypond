@@ -46,13 +46,9 @@ Spacing_spanner::standard_breakable_column_spacing (
   if (Paper_column::is_breakable (l) && Paper_column::is_breakable (r))
     {
       Moment *dt = unsmob<Moment> (get_property (l, "measure-length"));
-      Moment mlen (1);
-      if (dt)
-        mlen = *dt;
-
+      const auto mlen = (dt && isfinite (dt->main_part_)) ? dt->main_part_ : 1;
       Real incr = from_scm<double> (get_property (me, "spacing-increment"), 1);
-      Real space
-        = incr * double (mlen.main_part_ / options->global_shortest_) * 0.8;
+      Real space = incr * double (mlen / options->global_shortest_) * 0.8;
       Spring spring = Spring (min_dist + space, min_dist);
 
       /*
