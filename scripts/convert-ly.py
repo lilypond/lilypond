@@ -226,6 +226,10 @@ string and the number of errors."""
 
 
 def guess_lilypond_version(input):
+    if not input.strip():
+        # The file is empty or contains only whitespace.  There's obviously
+        # nothing old in it, so treat it as the current version.
+        return program_version
     m = lilypond_version_strict_re.search(input)
     # Accept a missing third component if the second component
     # is even.  That works because we don't have conversion rules
