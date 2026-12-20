@@ -37,22 +37,30 @@ if [ -z $LILYPOND_BUILD_DIR ]; then
   fi
 fi
 
+error=0
+
 ### update manuals
-find Documentation/ \
+if ! find Documentation/ \
      -path 'Documentation/snippets' -prune \
      -o -name out -prune \
      -o -name 'out-*' -prune \
      -o -name '*.itely' -print \
-  | xargs $LILYPOND_BUILD_DIR/out/bin/convert-ly -e -d "$@"
+        | xargs $LILYPOND_BUILD_DIR/out/bin/convert-ly -e -d "$@" ; then
+    error=1
+fi
 
 ### update .ly files
 # Don't look into `.`, otherwise it will find stuff in `build/`!
 # Also exclude files that intentionally don't have (correct)
 # `\version` statements.
-find Documentation/ input/ ly/ \
+if ! find Documentation/ input/ ly/ \
      -name out -prune \
      -o -name 'out-*' -prune \
      -o -name version-incomplete-bad.ly -prune \
      -o -name included.ily -prune \
      -o \( -name '*.ly' -o -name '*.ily' \) -print \
-  | xargs $LILYPOND_BUILD_DIR/out/bin/convert-ly -e -d "$@"
+        | xargs $LILYPOND_BUILD_DIR/out/bin/convert-ly -e -d "$@" ; then
+    error=1
+fi
+
+exit $error
