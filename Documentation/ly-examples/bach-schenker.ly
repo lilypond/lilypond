@@ -1,6 +1,6 @@
 % -*-coding: utf-8 -*-
 
-\version "2.19.21"
+\version "2.27.6"
 
 
 \header{
@@ -314,12 +314,9 @@ leftHand = {
   \layout {
     \context {
       \Score
-      timing = ##f
+      beamSenzaMisura = ##f
+      timeSignature = ##f
       \override StaffGrouper.staff-staff-spacing.basic-distance = #13 }
-
-    \context {
-      \Staff
-      \remove Time_signature_engraver }
 
     \context {
       \PianoStaff

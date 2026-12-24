@@ -1,4 +1,4 @@
-\version "2.25.5"
+\version "2.27.3"
 
 \header {
   texidoc = "LilyPond typesets Kievan notation.
@@ -16,7 +16,7 @@
 \score {
   <<
     \new KievanVoice = "melody" \transpose c c' {
-      \cadenzaOn
+      \senzaMisura
         cis4 c8 \[ c8( d8) \] c4 c2 bes,\longa
 	\bar "k"
     }
