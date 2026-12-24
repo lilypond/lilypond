@@ -3,7 +3,8 @@
 %}
 
 % This is the fixed version number for the sake of testing deprecation:
-\version "2.27.7"
+\version
+"2.27.7"
 
 \header {
   texidoc = "Deadlined deprecation warnings become active at the deadline."
