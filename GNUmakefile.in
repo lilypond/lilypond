@@ -417,6 +417,42 @@ test-clean: test-snippets-clean
 	$(MAKE) -C Documentation/ly-examples out=test clean
 	$(MAKE) -C Documentation/snippets out=test clean
 
+# Check that update-with-convert-ly.sh hasn't been forgotten.  This is
+# imperfect.  The --prerelease option allows re-converting files that are
+# already marked as the current version, which should be helpful as
+# contributors are extending the rule, but which can falsely fail the check if
+# the rule is not idempotent (which is not required) or if tests are doing
+# tricky things to cover version-dependent decisions.
+.PHONY: convert-ly-check
+convert-ly-check: convert-ly-check-junit.xml
+
+.PHONY: convert-ly-check-junit.xml
+convert-ly-check-junit.xml: test-pre
+	rm -f $@.tmp
+# python/convertrules.py bypasses the logger and writes to stderr directly, so
+# this needs some pragmatic filtering on top of --loglevel=ERROR.
+	(LILYPOND_BUILD_DIR=$(build-dir) cd $(top-src-dir) && \
+		./scripts/auxiliar/update-with-convert-ly.sh \
+			--check \
+			--dry-run \
+			--diff-version-update \
+			--loglevel=ERROR \
+			--no-version \
+			--prerelease \
+			2>&1) | grep "\<error: " | tee $@.tmp 1>&2 || true
+# write an XML file for CI
+	echo "<testsuite name=\"convert-ly check\">" > $@
+	echo "<testcase classname=\"convert-ly check\"" \
+		"name=\"convert-ly check\">" >> $@
+	if [ -s $@.tmp ] ; then \
+		echo "<error>" >> $@ ; \
+		cat $@.tmp >> $@ ; \
+		echo "</error>" >> $@ ; \
+	fi
+	echo "</testcase>" >> $@
+	echo "</testsuite>" >> $@
+	rm -f $@.tmp
+
 doc-clean: snippets-clean
 
 snippets-clean:
