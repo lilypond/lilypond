@@ -4,9 +4,18 @@
 
 }
 
-\version "2.18.0"
+\version "2.27.3"
 
-\layout { indent = 0 }
+\layout {
+  indent = 0
+  \context {
+    \Score
+    %% Make even short rests prefer a lot of space.  With manual line breaks,
+    %% the result is pretty even spacing of rests on a line, rather than
+    %% spacing proportional to rest length.
+    \override SpacingSpanner.shortest-duration-space = 1000
+  }
+}
 \paper { ragged-right = ##t }
 
 mus = {
@@ -23,8 +32,7 @@ vIII = \new Voice { \voiceThree \mus }
 vIV = \new Voice { \voiceFour  \mus }
 
 {
-  \set Score.timing = ##f
-  \omit Timing.TimeSignature
+  \senzaMisura
   \mus
   \bar "" \break
   << \vI \vII >>
