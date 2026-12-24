@@ -37,6 +37,27 @@ if [ -z $LILYPOND_BUILD_DIR ]; then
   fi
 fi
 
+# CONVERT_LY_CPU_COUNT overrides CPU_COUNT
+CPU_COUNT=${CONVERT_LY_CPU_COUNT:-${CPU_COUNT:-1}}
+if [[ $CPU_COUNT -lt 1 ]] ; then
+    CPU_COUNT=1
+fi
+
+# CONVERT_LY_BATCH_SIZE has a computed default: you can throw many CPUs at
+# xargs, but its default batch size probably won't make good use of them.
+if [[ ${CONVERT_LY_BATCH_SIZE:-0} -ge 1 ]] ; then
+    BATCH_SIZE=$CONVERT_LY_BATCH_SIZE
+elif [[ $CPU_COUNT -le 1 ]] ; then
+    BATCH_SIZE=5000
+else
+    # This heuristic was tested on a 2026 Apple M5.
+    BATCH_SIZE=$(( 256 / CPU_COUNT ))
+fi
+
+if [[ $BATCH_SIZE -lt 1 ]] ; then
+    BATCH_SIZE=1
+fi
+
 error=0
 
 ### update manuals
@@ -45,7 +66,8 @@ if ! find Documentation/ \
      -o -name out -prune \
      -o -name 'out-*' -prune \
      -o -name '*.itely' -print \
-        | xargs $LILYPOND_BUILD_DIR/out/bin/convert-ly -e -d "$@" ; then
+        | xargs -P $CPU_COUNT -n $BATCH_SIZE \
+                $LILYPOND_BUILD_DIR/out/bin/convert-ly -e -d "$@" ; then
     error=1
 fi
 
@@ -59,7 +81,8 @@ if ! find Documentation/ input/ ly/ \
      -o -name version-incomplete-bad.ly -prune \
      -o -name included.ily -prune \
      -o \( -name '*.ly' -o -name '*.ily' \) -print \
-        | xargs $LILYPOND_BUILD_DIR/out/bin/convert-ly -e -d "$@" ; then
+        | xargs -P $CPU_COUNT -n $BATCH_SIZE \
+                $LILYPOND_BUILD_DIR/out/bin/convert-ly -e -d "$@" ; then
     error=1
 fi
 
