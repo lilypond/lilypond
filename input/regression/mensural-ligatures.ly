@@ -1,4 +1,4 @@
-\version "2.27.0"
+\version "2.27.3"
 
 \header {
   texidoc = "Mensural ligatures show different shapes, depending on the
@@ -21,19 +21,24 @@
   }
   \context {
     \Score
-    \override SpacingSpanner.base-shortest-duration = #(ly:make-moment 16 1)
-    \override PaperColumn.keep-inside-line = ##f
+    \override SpacingSpanner.base-shortest-duration = \musicLength 1*16
+    \override SpacingSpanner.packed-spacing = ##t
     \override TextMark.padding = #7
     \override TextMark.font-series = #'bold
     \override TextMark.font-size = #0
-    \remove Bar_number_engraver
+  }
+  \context {
+    \PetrucciStaff
+    %% This isn't a linear work; warning clefs and custodes are just noise.
+    \remove Custos_engraver
+    explicitClefVisibility = #end-of-line-invisible
   }
 }
 
 
 \context PetrucciVoice {
   \clef "petrucci-c4"
-  \omit Score.TimeSignature
+  \senzaMisura
   \textLengthOn
 
 % ligaturae binariae
@@ -92,9 +97,9 @@
 
 \context PetrucciStaff \with {
   \override StaffSymbol.line-count = 4
-  \omit TimeSignature
 } {
   \clef "petrucci-c5"
+  \senzaMisura
   \set Staff.printKeyCancellation = ##f
   \accidentalStyle forget
   \textLengthOn

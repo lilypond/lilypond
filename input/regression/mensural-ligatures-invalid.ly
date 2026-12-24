@@ -1,4 +1,4 @@
-\version "2.27.0"
+\version "2.27.3"
 
 \header {
   texidoc = "Music unsuitable for a ligature or an out of scope tweak
@@ -23,22 +23,27 @@ must not crash lilypond and should preferably produce a helpful message."
   }
   \context {
     \Score
-    \override SpacingSpanner.base-shortest-duration = #(ly:make-moment 16 1)
-    \override PaperColumn.keep-inside-line = ##f
+    \override SpacingSpanner.base-shortest-duration = \musicLength 1*16
+    \override SpacingSpanner.packed-spacing = ##t
     \override TextMark.padding = #7
     \override TextMark.font-series = #'bold
     \override TextMark.font-size = #0
+  }
+  \context {
+    \PetrucciStaff
+    %% This isn't a linear work; warning clefs and custodes are just noise.
+    \remove Custos_engraver
+    explicitClefVisibility = #end-of-line-invisible
   }
 }
 
 
 \context PetrucciStaff \with {
   \override StaffSymbol.line-count = 4
-  \omit TimeSignature
 } {
   \clef "petrucci-c5"
   \set Staff.printKeyCancellation = ##f
-  \cadenzaOn % turn off bar lines
+  \senzaMisura
   \accidentalStyle forget
   \textLengthOn
 
