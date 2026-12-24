@@ -145,6 +145,11 @@ def get_option_parser():
                  dest='diff_version_update',
                  default=False)
 
+    p.add_option('', '--prerelease',
+                 help=(_("allow reapplying version %s conversions") %
+                       program_version),
+                 action='store_true')
+
     p.add_option("-s", '--show-rules',
                  help=_("show rules [default: -f 0, -t %s]") % program_version,
                  dest='show_rules',
@@ -202,6 +207,17 @@ tuple (LAST,LASTCHANGED,STR,ERRORS), with the last applied conversion,
 the last conversion resulting in a change, the resulting
 string and the number of errors."""
     conv_list = [conv for conv in convertrules.conversions if from_version < conv[0] <= to_version]
+
+    if global_options.prerelease:
+        pv = str_to_tuple(program_version)
+        if not (from_version < pv <= to_version):
+            # If a rule is defined for the program version, we want to apply it
+            # anyway in case it has changed since the last time this input was
+            # converted.
+            if from_version <= pv <= to_version:
+                last_rule = convertrules.conversions[-1]
+                if last_rule[0] == from_version:
+                    conv_list.append(last_rule)
 
     ly.progress(_("Applying conversion: "), newline=False)
 

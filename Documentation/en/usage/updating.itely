@@ -343,6 +343,10 @@ By default, @command{convert-ly} updates the @code{\version}
 string to the lowest necessary version.  If this option is given,
 the current LilyPond version (@version{}) is used instead.
 
+@item --prerelease
+Allow reapplying the conversions of the current LilyPond version
+(@version{}) in case they have changed during development.
+
 @item -s, --show-rules
 Show conversion descriptions and exit.  The amount of information
 can be adjusted with options @option{--from} and @option{--to}.
