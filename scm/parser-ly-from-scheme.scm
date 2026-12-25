@@ -83,9 +83,6 @@ from @var{port} and return the corresponding Scheme music expression.
          (filename (port-filename port))
          (line (port-line port))
 
-         ;; TODO: this creates ports (make-soft-port, call-with-output-string).
-         ;; we should clarify what input-encoding these ports use. It's also likely
-         ;; that embedded Scheme in #{ #} is broken when mixed with UTF-8.
          (lily-string (call-with-output-string
                        (lambda (out)
                          (define (copy-char)
@@ -96,6 +93,10 @@ from @var{port} and return the corresponding Scheme music expression.
                                 (make-soft-port
                                  (vector #f #f #f copy-char #f)
                                  "r")))
+                           ;; The default encoding of soft ports depends on the
+                           ;; locale; in the C locale, non-ASCII characters
+                           ;; would become question marks.
+                           (set-port-encoding! copycat "UTF-8")
                            (set-port-filename! copycat filename)
                            (do ((c (read-char port) (read-char port)))
                                ((and (char=? c #\#)
