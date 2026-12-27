@@ -1240,7 +1240,7 @@ Pes-style final ascending longa can be drawn by @code{ligature-pes}:
   \context {
     \Score
     \override SpacingSpanner.base-shortest-duration =
-      #(ly:make-moment 16 1)
+      \musicLength 1*16
   }
 }
 \new PetrucciStaff {
@@ -1261,7 +1261,7 @@ Without tweaking these ligatures look like
   \context {
     \Score
     \override SpacingSpanner.base-shortest-duration =
-      #(ly:make-moment 16 1)
+      \musicLength 1*16
   }
 }
 \new PetrucciStaff {
@@ -1340,7 +1340,7 @@ Some examples showing which rule applies on which note:
   \context {
     \Score
     \override SpacingSpanner.base-shortest-duration =
-      #(ly:make-moment 16 1)
+      \musicLength 1*16
   }
 }
 \new PetrucciStaff {
@@ -1420,7 +1420,7 @@ longae and semibreves cannot (restrictions K and@tie{}D).
   \context {
     \Score
     \override SpacingSpanner.base-shortest-duration =
-      #(ly:make-moment 16 1)
+      \musicLength 1*16
   }
 }
 \new PetrucciStaff {
@@ -1441,7 +1441,7 @@ restrictions D, J, and@tie{}K (while ignoring H and@tie{}I):
   \context {
     \Score
     \override SpacingSpanner.base-shortest-duration =
-      #(ly:make-moment 16 1)
+      \musicLength 1*16
   }
 }
 \new PetrucciStaff {
@@ -1459,7 +1459,7 @@ Observing restriction@tie{}H would result in
   \context {
     \Score
     \override SpacingSpanner.base-shortest-duration =
-      #(ly:make-moment 16 1)
+      \musicLength 1*16
   }
 }
 \new PetrucciStaff {
@@ -1477,7 +1477,7 @@ while ignoring all restrictions results in
   \context {
     \Score
     \override SpacingSpanner.base-shortest-duration =
-      #(ly:make-moment 16 1)
+      \musicLength 1*16
   }
 }
 \new PetrucciStaff {
@@ -1522,7 +1522,7 @@ and allows tweaking @code{right-down-stem} to disambiguate the latter:
   \context {
     \Score
     \override SpacingSpanner.base-shortest-duration =
-      #(ly:make-moment 16 1)
+      \musicLength 1*16
   }
 }
 \new PetrucciStaff {

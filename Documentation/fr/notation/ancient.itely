@@ -1299,7 +1299,7 @@ en activant la propriété @code{ligature-pes}:
   \context {
     \Score
     \override SpacingSpanner.base-shortest-duration =
-      #(ly:make-moment 16 1)
+      \musicLength 1*16
   }
 }
 \new PetrucciStaff {
@@ -1320,7 +1320,7 @@ Sans retoucher les ligatures, cela ressemblerait à
   \context {
     \Score
     \override SpacingSpanner.base-shortest-duration =
-      #(ly:make-moment 16 1)
+      \musicLength 1*16
   }
 }
 \new PetrucciStaff {
@@ -1411,7 +1411,7 @@ note :
   \context {
     \Score
     \override SpacingSpanner.base-shortest-duration =
-      #(ly:make-moment 16 1)
+      \musicLength 1*16
   }
 }
 \new PetrucciStaff {
@@ -1495,7 +1495,7 @@ les longues et semi-brèves ne le peuvent pas (restrictions K et D).
   \context {
     \Score
     \override SpacingSpanner.base-shortest-duration =
-      #(ly:make-moment 16 1)
+      \musicLength 1*16
   }
 }
 \new PetrucciStaff {
@@ -1516,7 +1516,7 @@ les restrictions D, J et K (mais ignorant H et I).
   \context {
     \Score
     \override SpacingSpanner.base-shortest-duration =
-      #(ly:make-moment 16 1)
+      \musicLength 1*16
   }
 }
 \new PetrucciStaff {
@@ -1534,7 +1534,7 @@ Observer la restriction H produit
   \context {
     \Score
     \override SpacingSpanner.base-shortest-duration =
-      #(ly:make-moment 16 1)
+      \musicLength 1*16
   }
 }
 \new PetrucciStaff {
@@ -1552,7 +1552,7 @@ alors qu'ignorer toutes les restrictions donne
   \context {
     \Score
     \override SpacingSpanner.base-shortest-duration =
-      #(ly:make-moment 16 1)
+      \musicLength 1*16
   }
 }
 \new PetrucciStaff {
@@ -1597,7 +1597,7 @@ l'activation de la propriété @code{right-down-stem} pour lever l'ambiguïté�
   \context {
     \Score
     \override SpacingSpanner.base-shortest-duration =
-      #(ly:make-moment 16 1)
+      \musicLength 1*16
   }
 }
 \new PetrucciStaff {
