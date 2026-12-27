@@ -557,7 +557,7 @@ of being appended to it; use @code{##f} to get no suffix at all.
     output-suffix = "rehearsal"
     \context @{
       \Score
-      tempoWholesPerMinute = #(ly:make-moment 80 4)
+      \tempo 4=80
     @}
   @}
   \midi @{ output-suffix = ##f @}
