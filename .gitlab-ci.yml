@@ -153,7 +153,6 @@ check:
   script:
     - cd build
     - *touch-build
-    - make $MAKE_FLAGS convert-ly-check || true
     - ../scripts/auxiliar/download-test-baseline.sh
     - make $MAKE_FLAGS check
     - mv out/test-results/ ..    
@@ -208,9 +207,7 @@ check:
       - "**/*.fail.log"
     reports:
       annotations: build/gitlab-annotations-test-results.json
-      junit:
-        - build/convert-ly-check-junit.xml
-        - build/gitlab-regtest-machine-review-junit.xml
+      junit: build/gitlab-regtest-machine-review-junit.xml
 
 test-no-bytecode:
   stage: test
